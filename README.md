@@ -1,6 +1,4 @@
-# Um Framework RAG para Text-to-SQL
-
-**Avaliação da Recuperação Semântica e Estrutural de Demonstrações em Português Brasileiro e Inglês**
+# Um Framework RAG com Recuperação de Exemplos para Text-to-SQL
 
 Trabalho de Conclusão de Curso · Bacharelado em Ciência da Computação · Universidade Tecnológica Federal do Paraná (UTFPR), câmpus Santa Helena · 2026
 
