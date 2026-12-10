@@ -1,8 +1,17 @@
-"""F06, F07, F08 e F11 — figuras dos resultados, a partir do JSON de `tcc-rag analise`.
+"""Figuras dos resultados, a partir do JSON de `tcc-rag analise`.
+
+Gera:
+  acuracia_estrategias   acurácia de execução de cada estratégia, em português e inglês, com IC de 95% (Wilson)
+  acuracia_dificuldade   acurácia em português por nível de dificuldade, para as cinco estratégias
+  efeitos_pareados       diferenças pareadas e diferença entre os ganhos nos dois idiomas, com IC de 95%
+  acuracia_custo         acurácia × tokens de entrada e latência por pergunta
+  acerto_estrutural_h3   acurácia com e sem acerto estrutural
+  literal_idiomas        acurácia por estratégia e idioma, com e sem valor traduzido
 
 Uso: python scripts/figuras/resultados.py <analise-<split>-<hash>.json> <dir_saida> [sufixo]
 
-Nenhum número é digitado aqui: tudo vem do arquivo de análise.
+Nenhum número é digitado aqui: tudo vem do arquivo de análise. As estratégias aparecem pelo nome
+(`estilo.NOME_CONDICAO` e `estilo.NOME_CURTO`); os códigos C0–C4 são só as chaves do arquivo.
 """
 
 from __future__ import annotations
@@ -31,79 +40,92 @@ def _wilson(k: int, n: int, z: float = 1.959964) -> tuple[float, float]:
     return 100 * (centro - meia), 100 * (centro + meia)
 
 
+def _cabecalho_linha(ax, y: float, nome: str, desc: str) -> None:
+    """Título de uma linha do gráfico, alinhado à esquerda do eixo: o nome em preto e, ao lado, em cinza, o
+    que ele compara."""
+    trans = ax.get_yaxis_transform()
+    fundo = dict(facecolor=estilo.SUPERFICIE, edgecolor="none", pad=1.0)  # cobre a grade sob o texto
+    t = ax.text(0.0, y, nome, transform=trans, ha="left", va="center", fontsize=8, color=estilo.TINTA,
+                fontweight="bold", bbox=fundo, zorder=5)
+    if desc:
+        ax.annotate(desc, xy=(1, 0.5), xycoords=t, xytext=(5, 0), textcoords="offset points", ha="left",
+                    va="center", fontsize=7.4, color=estilo.TINTA_2, bbox=fundo, zorder=5)
+
+
 def f06_efeitos(a: dict, saida: Path, sufixo: str) -> None:
-    """Diferenças pareadas de acurácia de execução, com IC de 95%."""
-    linhas = [
-        ("C3-C2", "C3 − C2", "comparação primária"),
-        ("C4-C2", "C4 − C2", "hipótese H1"),
-        ("C4-C3", "C4 − C3", "reordenação estrutural"),
-        ("C2-C1", "C2 − C1", "recuperação"),
-        ("C1-C0", "C1 − C0", "exemplos do domínio"),
+    """Diferenças pareadas de acurácia de execução, com IC de 95%.
+
+    Cada linha tem um título (o nome da diferença e as estratégias subtraídas) e, abaixo, o ponto e o intervalo
+    em português e em inglês; à direita, os valores."""
+    linhas = [  # (chave, nome, primeira − segunda)
+        ("C3-C2", "Efeito do mascaramento (comparação principal)", "pergunta mascarada − pela pergunta"),
+        ("C4-C2", "H1", "reordenação estrutural − pela pergunta"),
+        ("C4-C3", "Efeito da reordenação", "reordenação estrutural − pergunta mascarada"),
+        ("C2-C1", "Efeito da recuperação", "pela pergunta − exemplos fixos"),
+        ("C1-C0", "Efeito dos exemplos fixos", "exemplos fixos − sem exemplos"),
     ]
-    did = a.get("diferencas_em_diferencas") or {}
+    did = a.get("diferencas_em_diferencas") or {}  # diferença entre os ganhos sobre a estratégia sem exemplos
     extras = [(k, r1, r2) for k, r1, r2 in (
-        ("h2_original_c4_c0", "Δ com C4 e C0", "hipótese H2"),
-        ("exploratoria_c3_c0", "Δ com C3 e C0", "exploratória"),
+        ("h2_original_c4_c0", "Δ: reordenação estrutural × sem exemplos (H2)",
+         "ganho em português − ganho em inglês"),
+        ("exploratoria_c3_c0", "Δ: pergunta mascarada × sem exemplos", "exploratória"),
     ) if k in did]
     n_linhas = len(linhas) + len(extras)
-    fig, ax = plt.subplots(figsize=(estilo.LARGURA, 0.42 * n_linhas + 1.25))
-    ys, rotulos = [], []
+    fig, ax = plt.subplots(figsize=(estilo.LARGURA, 0.56 * n_linhas + 1.0))
+    passo = 1.0
     y = 0.0
     lim = 1.0
-    for chave, nome, papel in linhas:
-        for lang, dy, cor, marc, cheio in (("pt", 0.14, estilo.AZUL, "o", True), ("en", -0.14, estilo.LARANJA, "s", False)):
+    linhas_y = []  # (y do título, y dos pontos PT, EN)
+    for chave, nome, desc in linhas:
+        y_pt, y_en = y - 0.30, y - 0.58
+        for lang, yy, cor, marc, cheio in (("pt", y_pt, estilo.AZUL, "o", True),
+                                           ("en", y_en, estilo.LARANJA, "s", False)):
             c = a["contrastes"].get(f"{chave}|{lang}")
             if not c:
                 continue
             lo, hi = c["ic95"]
             lim = max(lim, abs(lo), abs(hi))
-            ax.plot([lo, hi], [y + dy, y + dy], color=cor, linewidth=1.6, solid_capstyle="round", zorder=2)
-            ax.plot([c["diferenca_pp"]], [y + dy], marker=marc, markersize=6.5, color=cor,
+            ax.plot([lo, hi], [yy, yy], color=cor, linewidth=1.6, solid_capstyle="round", zorder=2)
+            ax.plot([c["diferenca_pp"]], [yy], marker=marc, markersize=6.0, color=cor,
                     markerfacecolor=cor if cheio else "#ffffff", markeredgewidth=1.4, zorder=3, linestyle="none")
-        ys.append(y)
-        rotulos.append(f"{nome}\n{papel}")
-        y -= 1.0
+        linhas_y.append((chave, nome, desc, y, y_pt, y_en))
+        y -= passo
+    extras_y = []
     if extras:
-        y -= 0.35
-        for chave, nome, papel in extras:
+        y -= 0.25
+        for chave, nome, desc in extras:
             d = did[chave]
+            yy = y - 0.36
             lim = max(lim, abs(d["low"]), abs(d["high"]))
-            ax.plot([d["low"], d["high"]], [y, y], color=estilo.TINTA_2, linewidth=1.6, solid_capstyle="round", zorder=2)
-            ax.plot([d["delta_pp"]], [y], marker="D", markersize=6, color=estilo.TINTA_2, zorder=3, linestyle="none")
-            ys.append(y)
-            rotulos.append(f"{nome}\n{papel}")
-            y -= 1.0
+            ax.plot([d["low"], d["high"]], [yy, yy], color=estilo.TINTA_2, linewidth=1.6, solid_capstyle="round",
+                    zorder=2)
+            ax.plot([d["delta_pp"]], [yy], marker="D", markersize=5.5, color=estilo.TINTA_2, zorder=3,
+                    linestyle="none")
+            extras_y.append((chave, nome, desc, y, yy))
+            y -= 0.78
     lim = math.ceil(lim / 2.0) * 2.0 + 1
     ax.axvline(0, color=estilo.TINTA_3, linewidth=0.8, zorder=1)
-    ax.set_xlim(-lim, lim * 1.9)
-    # rótulos numéricos à direita: PT (e EN) com o intervalo
-    x_txt = lim * 1.05
-    y = 0.0
-    for chave, _, _ in linhas:
-        partes = []
-        for lang in ("pt", "en"):
+    ax.set_xlim(-lim, lim * 1.75)
+    x_txt = lim * 1.08
+    for chave, nome, desc, yt, y_pt, y_en in linhas_y:
+        _cabecalho_linha(ax, yt, nome, desc)
+        for lang, yy in (("pt", y_pt), ("en", y_en)):
             c = a["contrastes"].get(f"{chave}|{lang}")
             if c:
-                partes.append(f"{lang.upper()}  {_sinal(c['diferenca_pp'])}  [{_sinal(c['ic95'][0])}; {_sinal(c['ic95'][1])}]")
-        ax.text(x_txt, y, "\n".join(partes), ha="left", va="center", fontsize=7.6, color=estilo.TINTA, linespacing=1.45)
-        y -= 1.0
-    if extras:
-        y -= 0.35
-        for chave, _, _ in extras:
-            d = did[chave]
-            ax.text(x_txt, y, f"{_sinal(d['delta_pp'])}  [{_sinal(d['low'])}; {_sinal(d['high'])}]", ha="left",
-                    va="center", fontsize=7.6)
-            y -= 1.0
-    ax.set_yticks(ys)
-    ax.set_yticklabels(rotulos, linespacing=1.15)
-    for rot in ax.get_yticklabels():
-        rot.set_fontsize(8)
-    ax.tick_params(axis="y", length=0)
+                ax.text(x_txt, yy, f"{lang.upper()}  {_sinal(c['diferenca_pp'])}  "
+                        f"[{_sinal(c['ic95'][0])}; {_sinal(c['ic95'][1])}]", ha="left", va="center", fontsize=7.6,
+                        color=estilo.TINTA)
+    for chave, nome, desc, yt, yy in extras_y:
+        _cabecalho_linha(ax, yt, nome, desc)
+        d = did[chave]
+        ax.text(x_txt, yy, f"Δ  {_sinal(d['delta_pp'])}  [{_sinal(d['low'])}; {_sinal(d['high'])}]", ha="left",
+                va="center", fontsize=7.6, color=estilo.TINTA)
+    ax.set_yticks([])
     ax.spines["left"].set_visible(False)
-    ax.set_ylim(ys[-1] - 0.6, 0.6)
-    passo = 2 if lim <= 9 else 5
-    maximo = int(lim // passo) * passo
-    ticks = list(range(-maximo, maximo + 1, passo))
+    ax.set_ylim(y + 0.15, 0.35)
+    passo_x = 2 if lim <= 9 else 5
+    maximo = int(lim // passo_x) * passo_x
+    ticks = list(range(-maximo, maximo + 1, passo_x))
     ax.set_xticks(ticks)
     ax.set_xticklabels([("+" if t > 0 else "−" if t < 0 else "") + str(abs(t)) for t in ticks])
     ax.set_xlabel("Diferença de acurácia de execução (pontos percentuais) e IC de 95%", loc="left")
@@ -116,23 +138,25 @@ def f06_efeitos(a: dict, saida: Path, sufixo: str) -> None:
     ]
     if extras:
         marcas.append(plt.Line2D([], [], color=estilo.TINTA_2, marker="D", markersize=5.5, linewidth=1.6,
-                                 label="Diferenças em diferenças (PT − EN)"))
+                                 label="Diferença entre os ganhos (PT − EN)"))
     ax.legend(handles=marcas, ncol=len(marcas), loc="lower left", bbox_to_anchor=(0.0, 1.0), frameon=False,
               columnspacing=1.6, handlelength=1.8, borderaxespad=0.2)
+    fig.subplots_adjust(left=0.02, right=0.98)
     estilo.salvar(fig, saida, f"efeitos_pareados{sufixo}")
 
 
 def f07_custo(a: dict, saida: Path, sufixo: str) -> None:
-    """Acurácia × tokens de entrada (PT) e latência por pergunta."""
+    """Acurácia × tokens de entrada (PT) e latência por pergunta, por estratégia."""
     lat = (a.get("custo") or {}).get("latencia") or {}
     tem_lat = any(f"{c}|pt" in lat for c in CONDS)
-    fig, eixos = plt.subplots(1, 2 if tem_lat else 1, figsize=(estilo.LARGURA, 2.9),
-                              gridspec_kw={"width_ratios": [1.25, 1]} if tem_lat else None)
+    # com a latência, os dois painéis ficam um sobre o outro, para caber o nome das estratégias
+    fig, eixos = plt.subplots(2 if tem_lat else 1, 1, figsize=(estilo.LARGURA, 5.0 if tem_lat else 2.9),
+                              gridspec_kw={"height_ratios": [1.4, 1]} if tem_lat else None)
     ax = eixos[0] if tem_lat else eixos
     xs, ys = [], []
     brutos = {c: a["celulas"][f"{c}|pt"]["prompt_tokens_total_medio"] for c in CONDS if f"{c}|pt" in a["celulas"]}
     largura_x = (max(brutos.values()) - min(brutos.values())) or 1
-    # condições com praticamente o mesmo custo são afastadas na horizontal só o
+    # estratégias com praticamente o mesmo custo são afastadas na horizontal só o
     # bastante para os intervalos não se sobreporem; o rótulo traz o valor exato
     desvio = {c: 0.0 for c in brutos}
     ordenadas = sorted(brutos, key=brutos.get)
@@ -151,10 +175,11 @@ def f07_custo(a: dict, saida: Path, sufixo: str) -> None:
                 markeredgecolor="#ffffff", markeredgewidth=1.0, zorder=3, linestyle="none")
         xs.append(x)
         ys.append((lo, y, hi))
-    # rótulos diretos, afastando os que colidem
+    # rótulos diretos com o valor (a estratégia é identificada pela legenda: cor e marcador), afastando os que
+    # colidem
     usados: list[tuple[float, float]] = []
     span_x = max(xs) - min(xs) or 1
-    largura_rotulo = (0.30 if tem_lat else 0.17) * span_x  # largura aproximada do texto, em unidades do eixo
+    largura_rotulo = 0.10 * span_x  # largura aproximada do texto, em unidades do eixo
     a_esquerda = False
     # do maior valor para o menor, para que a ordem vertical dos rótulos siga a dos pontos
     for c in sorted((c for c in CONDS if f"{c}|pt" in a["celulas"]), key=lambda c: -a["celulas"][f"{c}|pt"]["ex"]):
@@ -165,7 +190,7 @@ def f07_custo(a: dict, saida: Path, sufixo: str) -> None:
         while any(abs(x - ux) < 0.22 * span_x and abs(yy - uy) < 1.3 for ux, uy in usados):
             yy -= 1.3
         usados.append((x, yy))
-        # se o rótulo, à direita, atravessaria o intervalo de outra condição e à esquerda não,
+        # se o rótulo, à direita, atravessaria o intervalo de outra estratégia e à esquerda não,
         # ele vai para a esquerda
         def atravessa(x0: float, x1: float) -> bool:
             return any(x0 < xo < x1 and lo - 0.6 <= yy <= hi + 0.6 for xo, (lo, _, hi) in zip(xs, ys) if xo != x)
@@ -173,15 +198,20 @@ def f07_custo(a: dict, saida: Path, sufixo: str) -> None:
         if atravessa(x, x + dx + largura_rotulo) and not atravessa(x - dx - largura_rotulo, x):
             dx, ha = -dx, "right"
             a_esquerda = True
-        ax.text(x + dx, yy, f"{c}  {estilo.pct(y)}%", ha=ha, va="center", fontsize=8, color=estilo.TINTA)
+        ax.text(x + dx, yy, f"{estilo.pct(y)}%", ha=ha, va="center", fontsize=8, color=estilo.TINTA)
     ax.set_xlabel("Tokens de entrada por pergunta (média)")
     ax.set_ylabel("Acurácia de execução (%)")
-    ax.set_xlim(min(xs) - (0.42 if a_esquerda else 0.12) * span_x, max(xs) + 0.34 * span_x)
+    ax.set_xlim(min(xs) - (0.25 if a_esquerda else 0.12) * span_x, max(xs) + 0.20 * span_x)
     lo_all, hi_all = min(v[0] for v in ys), max(v[2] for v in ys)
     ax.set_ylim(math.floor(lo_all / 5) * 5 - 1, math.ceil(hi_all / 5) * 5 + 1)
     ax.yaxis.set_major_locator(plt.MultipleLocator(5))
     ax.yaxis.grid(True, zorder=0)
     ax.set_axisbelow(True)
+    marcas = [plt.Line2D([], [], color=estilo.COR_CONDICAO[c], marker=estilo.MARCADOR[c], markersize=7,
+                         markeredgecolor="#ffffff", linestyle="none", label=estilo.NOME_CURTO[c])
+              for c in CONDS if f"{c}|pt" in a["celulas"]]
+    ax.legend(handles=marcas, ncol=len(marcas), loc="lower left", bbox_to_anchor=(-0.09, 1.0 if not tem_lat else 1.09),
+              frameon=False, columnspacing=0.9, handletextpad=0.1, borderaxespad=0.2, fontsize=7.6)
     if tem_lat:
         ax.set_title("(a) Acurácia e tokens de entrada", loc="left", color=estilo.TINTA_2)
 
@@ -198,7 +228,7 @@ def f07_custo(a: dict, saida: Path, sufixo: str) -> None:
             bx.text(p95 + 0.02 * max(lat[f"{k}|pt"]["total_ms_p95"] for k in nomes) / 1000, i,
                     f"{estilo.pct(p50)} s", ha="left", va="center", fontsize=8)
         bx.set_yticks(range(len(nomes)))
-        bx.set_yticklabels(nomes)
+        bx.set_yticklabels([estilo.NOME_CURTO[c] for c in nomes])
         bx.invert_yaxis()
         bx.set_xlim(0, 1.22 * max(lat[f"{k}|pt"]["total_ms_p95"] for k in nomes) / 1000)
         bx.set_xlabel("Segundos por pergunta (mediana e percentil 95)")
@@ -206,12 +236,12 @@ def f07_custo(a: dict, saida: Path, sufixo: str) -> None:
         bx.set_axisbelow(True)
         bx.tick_params(axis="y", length=0)
         bx.set_title("(b) Latência fim a fim", loc="left", color=estilo.TINTA_2)
-    fig.tight_layout(w_pad=1.6)
+    fig.tight_layout(h_pad=1.4)
     estilo.salvar(fig, saida, f"acuracia_custo{sufixo}")
 
 
 def f08_h3(a: dict, saida: Path, sufixo: str) -> None:
-    """Acurácia com e sem acerto estrutural, por condição (PT)."""
+    """Acurácia com e sem acerto estrutural, por estratégia (PT)."""
     conds = [c for c in ("C1", "C2", "C3", "C4") if f"{c}|pt" in a["h3"]]
     fig, ax = plt.subplots(figsize=(estilo.LARGURA, 0.75 * len(conds) + 1.2))
     for i, c in enumerate(conds):
@@ -237,7 +267,7 @@ def f08_h3(a: dict, saida: Path, sufixo: str) -> None:
         ax.text(91.5, i, f"{bruta}\n{ajust}\ncom: n = {n_com} · sem: n = {n_sem}", ha="left", va="center",
                 fontsize=7.2, linespacing=1.35)
     ax.set_yticks(range(len(conds)))
-    ax.set_yticklabels(conds)
+    ax.set_yticklabels([estilo.NOME_CURTO[c] for c in conds])
     ax.invert_yaxis()
     ax.set_ylim(len(conds) - 0.5, -0.5)
     ax.set_xlim(55, 90)
@@ -262,12 +292,12 @@ def f08_h3(a: dict, saida: Path, sufixo: str) -> None:
 
 
 def f11_literal(a: dict, saida: Path, sufixo: str) -> None:
-    """Acurácia por condição e idioma em cada estrato de literal traduzido (análise registrada (iii))."""
+    """Acurácia por estratégia e idioma com e sem valor traduzido (estratos LT e SL da análise)."""
     lt = a.get("literal_traduzido")
     if not lt:
         return
     estratos = [(e, lt["por_estrato"][e]) for e in ("LT", "SL") if lt["por_estrato"].get(e)]
-    titulos = {"LT": "Com literal traduzido", "SL": "Sem literal traduzido"}
+    titulos = {"LT": "Com valor traduzido", "SL": "Sem valor traduzido"}
     fig, eixos_ = plt.subplots(1, len(estratos), figsize=(estilo.LARGURA, 2.7), sharey=True)
     xs = list(range(len(CONDS)))
     for ax, (e, b) in zip(eixos_, estratos):
@@ -279,7 +309,8 @@ def f11_literal(a: dict, saida: Path, sufixo: str) -> None:
         for x, (vp, ve) in enumerate(zip(pt, en)):
             ax.text(x, ve + 2.2, estilo.pct(ve), ha="center", va="bottom", fontsize=6.6, color=estilo.LARANJA)
             ax.text(x, vp - 2.2, estilo.pct(vp), ha="center", va="top", fontsize=6.6, color=estilo.AZUL)
-        ax.set_xticks(xs, CONDS)
+        ax.set_xticks(xs, [estilo.NOME_CURTO[c].replace(" ", "\n", 1) for c in CONDS], fontsize=7,
+                      linespacing=1.1)
         ax.set_title(f"{titulos[e]} ($n$ = {b['n']})", loc="left", fontsize=8.6, color=estilo.TINTA)
         ax.set_ylim(20, 95)
         ax.grid(axis="y", color=estilo.GRADE, linewidth=0.5)
@@ -290,9 +321,97 @@ def f11_literal(a: dict, saida: Path, sufixo: str) -> None:
     estilo.salvar(fig, saida, f"literal_idiomas{sufixo}")
 
 
+def acuracia_estrategias(a: dict, saida: Path, sufixo: str) -> None:
+    """Acurácia de execução de cada estratégia em português e em inglês, com o IC de 95% de cada proporção.
+
+    O arquivo de análise não guarda intervalos por proporção (os do bootstrap são de diferenças), então o
+    intervalo é o de Wilson, calculado das contagens de acertos (`acertos` e `n` de cada célula)."""
+    conds = [c for c in CONDS if f"{c}|pt" in a["celulas"]]
+    fig, ax = plt.subplots(figsize=(estilo.LARGURA, 0.5 * len(conds) + 0.95))
+    langs = (("pt", -0.13, estilo.AZUL, "o", True, "Português brasileiro"),
+             ("en", 0.13, estilo.LARANJA, "s", False, "Inglês"))
+    los, his = [], []
+    for i, c in enumerate(conds):
+        for lang, dy, cor, marc, cheio, _ in langs:
+            cel = a["celulas"].get(f"{c}|{lang}")
+            if not cel:
+                continue
+            lo, hi = _wilson(cel["acertos"], cel["n"])
+            los.append(lo)
+            his.append(hi)
+            ax.plot([lo, hi], [i + dy, i + dy], color=cor, linewidth=1.6, solid_capstyle="round", zorder=2)
+            ax.plot([100 * cel["ex"]], [i + dy], marker=marc, markersize=6.0, color=cor,
+                    markerfacecolor=cor if cheio else "#ffffff", markeredgewidth=1.4, zorder=3, linestyle="none")
+    x0 = math.floor(min(los) / 5) * 5
+    x1 = math.ceil(max(his) / 5) * 5
+    ax.set_xlim(x0, x1 + 0.62 * (x1 - x0))
+    x_txt = x1 + 0.04 * (x1 - x0)
+    for i, c in enumerate(conds):
+        for lang, dy, *_ in langs:
+            cel = a["celulas"].get(f"{c}|{lang}")
+            if not cel:
+                continue
+            lo, hi = _wilson(cel["acertos"], cel["n"])
+            ax.text(x_txt, i + dy, f"{lang.upper()}  {estilo.pct(100 * cel['ex'])}  "
+                    f"[{estilo.pct(lo)}; {estilo.pct(hi)}]", ha="left", va="center", fontsize=7.6)
+    ax.set_yticks(range(len(conds)))
+    ax.set_yticklabels([estilo.NOME_CONDICAO[c] for c in conds])
+    ax.invert_yaxis()
+    ax.set_ylim(len(conds) - 0.5, -0.5)
+    ax.set_xticks(range(x0, x1 + 1, 5))
+    ax.spines["bottom"].set_bounds(x0, x1)
+    ax.set_xlabel("Acurácia de execução (%) e IC de 95%", loc="left")
+    ax.xaxis.grid(True, zorder=0)
+    ax.set_axisbelow(True)
+    ax.tick_params(axis="y", length=0)
+    ax.spines["left"].set_visible(False)
+    marcas = [plt.Line2D([], [], color=cor, marker=marc, markersize=6, linewidth=1.6,
+                         markerfacecolor=cor if cheio else "#ffffff", markeredgewidth=1.4, label=rot)
+              for _, _, cor, marc, cheio, rot in langs]
+    ax.legend(handles=marcas, ncol=2, loc="lower left", bbox_to_anchor=(0.0, 1.0), frameon=False,
+              columnspacing=1.6, handlelength=1.8, borderaxespad=0.2)
+    fig.subplots_adjust(left=0.33, right=0.99)
+    estilo.salvar(fig, saida, f"acuracia_estrategias{sufixo}")
+
+
+def acuracia_dificuldade(a: dict, saida: Path, sufixo: str) -> None:
+    """Acurácia em português por nível de dificuldade (os mesmos dados da tabela teste_dificuldade)."""
+    niveis = (("easy", "Fácil"), ("medium", "Médio"), ("hard", "Difícil"), ("extra", "Extra"))
+    conds = [c for c in CONDS if f"{c}|pt" in a["celulas"]]
+    fig, ax = plt.subplots(figsize=(estilo.LARGURA, 3.0))
+    larg = 0.16
+    vals = []
+    for j, c in enumerate(conds):
+        d = a["celulas"][f"{c}|pt"]["por_dificuldade"]
+        xs = [i + (j - (len(conds) - 1) / 2) * larg for i in range(len(niveis))]
+        ys = [100 * d[k]["ex"] for k, _ in niveis]
+        vals += ys
+        ax.plot(xs, ys, linestyle="none", marker=estilo.MARCADOR[c], markersize=6.5, color=estilo.COR_CONDICAO[c],
+                markeredgecolor="#ffffff", markeredgewidth=0.8, zorder=3, label=estilo.NOME_CURTO[c])
+        for x, y in zip(xs, ys):
+            ax.text(x, y + 1.4, estilo.pct(y), ha="center", va="bottom", fontsize=6.4, color=estilo.TINTA)
+    n = a["celulas"][f"{conds[0]}|pt"]["por_dificuldade"]
+    ax.set_xticks(range(len(niveis)))
+    ax.set_xticklabels([f"{rot}\n($n$ = {n[k]['n']})" for k, rot in niveis], linespacing=1.3)
+    ax.set_xlim(-0.55, len(niveis) - 0.45)
+    y0 = math.floor((min(vals) - 6) / 10) * 10
+    ax.set_ylim(y0, math.ceil((max(vals) + 6) / 10) * 10)
+    ax.yaxis.set_major_locator(plt.MultipleLocator(10))
+    ax.set_ylabel("Acurácia de execução (%)")
+    ax.yaxis.grid(True, zorder=0)
+    ax.set_axisbelow(True)
+    ax.tick_params(axis="x", length=0)
+    ax.legend(ncol=len(conds), loc="lower left", bbox_to_anchor=(-0.08, 1.0), frameon=False, columnspacing=0.9,
+              handletextpad=0.1, borderaxespad=0.2, fontsize=7.6)
+    fig.subplots_adjust(left=0.08, right=0.99)
+    estilo.salvar(fig, saida, f"acuracia_dificuldade{sufixo}")
+
+
 def main(entrada: Path, saida: Path, sufixo: str = "") -> None:
     a = json.loads(entrada.read_text(encoding="utf-8"))
     estilo.aplicar()
+    acuracia_estrategias(a, saida, sufixo)
+    acuracia_dificuldade(a, saida, sufixo)
     f06_efeitos(a, saida, sufixo)
     f07_custo(a, saida, sufixo)
     f08_h3(a, saida, sufixo)

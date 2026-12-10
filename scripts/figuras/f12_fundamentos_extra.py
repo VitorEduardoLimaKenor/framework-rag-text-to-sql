@@ -2,8 +2,8 @@
 
 Gera cinco figuras:
   em_x_ex                 EM e EX em dois casos reais do teste (Seção 2.5.2)
-  esquema_x_demonstracoes recuperação de esquema (ilustrativa) e recuperação de demonstrações (Seção 2.3.2)
-  selecao_demonstracoes   a mesma pergunta e duas demonstrações candidatas: uma mais parecida na pergunta,
+  esquema_x_demonstracoes recuperação de esquema (ilustrativa) e recuperação de exemplos
+  selecao_demonstracoes   a mesma pergunta e dois exemplos candidatos: uma mais parecida na pergunta,
                           outra com a mesma estrutura de consulta (Seção 2.5.4)
   comparacao_pareada      (a) tabela de pares do teste de McNemar e (b) reamostragem bootstrap pareada e
                           estratificada (Seção 2.6); esquemática, sem dados do experimento
@@ -13,8 +13,8 @@ Uso: python scripts/figuras/f12_fundamentos_extra.py <dir_saida>
      (executar na raiz do repositório: lê resultados/confirmatorio/artifacts/manifest.json)
 
 As perguntas e consultas de `selecao_demonstracoes` são lidas do manifesto: a pergunta de validação
-`spider_train_spider_109` (banco bike_1) e as demonstrações `spider_train_spider_176` e `..._199` da base.
-É o mesmo item da tabela do exemplo do mecanismo (Cap. 4): pela similaridade da pergunta delexicalizada, a
+`spider_train_spider_109` (banco bike_1) e os exemplos `spider_train_spider_176` e `..._199` da base.
+É o mesmo item da tabela do exemplo do mecanismo (Cap. 4): pela similaridade da pergunta mascarada, a
 primeira fica à frente da segunda e entra na seleção de C3; a reordenação estrutural a troca pela segunda (C4).
 """
 
@@ -78,16 +78,16 @@ def selecao_demonstracoes(saida: Path) -> None:
         ax.text(x + 22.5, 1.4, marca, ha="center", va="bottom", fontsize=6.2, color=estilo.TINTA_2,
                 style="italic", linespacing=1.2)
 
-    candidata(0, REALCE_AZUL, estilo.AZUL, "Demonstração A: pergunta mais parecida", a,
+    candidata(0, REALCE_AZUL, estilo.AZUL, "Exemplo A: pergunta mais parecida", a,
               f"palavras em comum ({aspas[0]}data{aspas[1]}, {aspas[0]}temperatura{aspas[1]}),\n"
               "mas outra estrutura: ordenação e limite,\nsem filtro")
-    candidata(55, REALCE, estilo.LARANJA, "Demonstração B: mesma estrutura", b,
+    candidata(55, REALCE, estilo.LARANJA, "Exemplo B: mesma estrutura", b,
               "outro assunto (pressão ao nível do mar),\nmas a mesma estrutura: uma tabela\ne um filtro em WHERE")
     seta(ax, 30, 50, 22.5, 36.6, cor=estilo.AZUL)
     seta(ax, 70, 50, 77.5, 36.6, cor=estilo.LARANJA)
-    rotulo(ax, 24.0, 44.5, "preferida pela similaridade\nda pergunta delexicalizada", fs=6.6, ha="right",
+    rotulo(ax, 24.0, 44.5, "preferido pela similaridade\nda pergunta mascarada", fs=6.6, ha="right",
            cor=estilo.AZUL)
-    rotulo(ax, 76.0, 44.5, "preferida pela similaridade\nestrutural", fs=6.6, ha="left", cor=estilo.LARANJA)
+    rotulo(ax, 76.0, 44.5, "preferido pela similaridade\nestrutural", fs=6.6, ha="left", cor=estilo.LARANJA)
     estilo.salvar(fig, saida, "selecao_demonstracoes")
 
 
@@ -171,7 +171,7 @@ def comparacao_pareada(saida: Path) -> None:
 
 
 def esquema_x_demonstracoes(saida: Path) -> None:
-    """Recuperação de esquema (ilustrativa) e recuperação de demonstrações, com a pergunta do banco college_1."""
+    """Recuperação de esquema (ilustrativa) e recuperação de exemplos, com a pergunta do banco college_1."""
     man = {e["example_id"]: e for e in json.loads(MANIFESTO.read_text(encoding="utf-8"))["examples"]}
     p, demo = man[PERGUNTA_C1], man[DEMO_C1]
     aspas = ("\u201c", "\u201d")
@@ -210,10 +210,10 @@ def esquema_x_demonstracoes(saida: Path) -> None:
            [("1. Instrução", False), ("2. Esquema reduzido às tabelas recuperadas", True), ("3. Pergunta", False)],
            True, "informa ao modelo sobre o que consultar", ilustrativo=True)
     sql = " ".join(demo["sql"].split()).replace(" WHERE ", "\nWHERE ")
-    coluna(51.5, "(b) Recuperação de demonstrações", "recuperador sobre um índice\nde pares pergunta\u2013SQL",
+    coluna(51.5, "(b) Recuperação de exemplos", "recuperador sobre um índice\nde pares pergunta\u2013SQL",
            "item recuperado: um par pergunta\u2013consulta",
            sql,
-           [("1. Instrução", False), ("2. Esquema completo", False), ("3. Demonstrações recuperadas", True),
+           [("1. Instrução", False), ("2. Esquema completo", False), ("3. Exemplos recuperados", True),
             ("4. Pergunta", False)],
            True, "informa ao modelo como consultar (objeto deste trabalho)",
            item_texto=textwrap.fill(aspas[0] + demo["question_pt"] + aspas[1], 50))
@@ -285,11 +285,11 @@ TRABALHOS = [  # (ano, eixo, nome, descrição curta) — eixos como no Capítul
     (2024, 1, "Dubo-SQL", "pergunta, com\ndiversidade"),
     (2025, 1, "OpenSearch-SQL", "pergunta\nmascarada"),
     (2024, 2, "Ziletti et al.", "saúde: entidades\nmascaradas"),
-    (2025, 2, "Carvalho et al.;\nPedroso et al.", "português × inglês,\nsem demonstrações"),
-    (2026, 2, "Bouattour et al.", "banco industrial;\ncusto das demonstrações"),
+    (2025, 2, "Carvalho et al.;\nPedroso et al.", "português × inglês,\nsem exemplos"),
+    (2026, 2, "Bouattour et al.", "banco industrial;\ncusto dos exemplos"),
     (2026, 2, "Nobre et al.", "BIRD em português;\nefeito do raciocínio"),
 ]
-EIXOS = ("Por que as\ndemonstrações\najudam", "Critérios de\nseleção", "Condições\nrealistas e\noutros idiomas")
+EIXOS = ("Por que os\nexemplos\najudam", "Critérios de\nseleção", "Condições\nrealistas e\noutros idiomas")
 
 
 def linha_do_tempo(saida: Path) -> None:
@@ -332,7 +332,7 @@ def linha_do_tempo(saida: Path) -> None:
             topo -= h + folga
     # este trabalho
     yc = (faixas[1][0] + faixas[1][1]) / 2
-    cartao(x_ano[2026], yc + 6.0, "Este trabalho", "pergunta, pergunta\ndelexicalizada e\nreordenação estrutural,\n"
+    cartao(x_ano[2026], yc + 6.0, "Este trabalho", "pergunta, pergunta\nmascarada e\nreordenação estrutural,\n"
            "em português e inglês", cor=REALCE, borda=estilo.LARANJA, lw=1.1)
     estilo.salvar(fig, saida, "linha_do_tempo")
 

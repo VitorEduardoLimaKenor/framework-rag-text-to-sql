@@ -2,10 +2,11 @@
 
 Uso: python scripts/tabela_exemplo.py <exemplo.json> <saida.tex> [n_linhas]
 
-Mostra a pergunta, sua forma delexicalizada, a consulta preliminar de C4 e os
-candidatos da primeira etapa com as duas similaridades e a posição final. As
-quatro primeiras posições da primeira etapa são a seleção de C3; as quatro
-primeiras posições finais, a de C4.
+Mostra a pergunta, sua forma mascarada, a consulta preliminar da reordenação
+estrutural (C4) e os candidatos da primeira etapa com as duas similaridades e a
+posição final. As quatro primeiras posições da primeira etapa são a seleção da
+recuperação pela pergunta mascarada (C3); as quatro primeiras posições finais, a
+da reordenação estrutural (C4). Na tabela, as estratégias aparecem pelo nome.
 """
 
 from __future__ import annotations
@@ -59,10 +60,10 @@ def main(entrada: str, saida: str, n_linhas: str = "8") -> int:
     mostrar = {c["uid"] for c in cands if c["posicao_primeira_etapa"] <= max(k, int(n_linhas)) or c["selecionada"]}
     linhas = []
     for c in sorted((c for c in cands if c["uid"] in mostrar), key=lambda c: c["posicao_primeira_etapa"]):
-        c3 = "C3" if c["posicao_primeira_etapa"] <= k else ""
-        c4 = "C4" if c["selecionada"] else ""
-        marcas = ", ".join(m for m in (c3, c4) if m) or "---"
-        # em cinza, as demonstrações que entram em só uma das duas seleções: é ali que C3 e C4 diferem
+        c3 = c["posicao_primeira_etapa"] <= k  # seleção da recuperação pela pergunta mascarada
+        c4 = bool(c["selecionada"])  # seleção da reordenação estrutural
+        marcas = "ambas" if c3 and c4 else "mascarada" if c3 else "reordenação" if c4 else "---"
+        # em cinza, os exemplos que entram em só uma das duas seleções: é ali que C3 e C4 diferem
         cor = "\\rowcolor{black!8}" if bool(c3) != bool(c4) else ""
         linhas.append(
             f"{cor}{c['posicao_primeira_etapa']} & {esc(c['pergunta'])} & {num(c['sim_pergunta'])} & "
@@ -82,24 +83,27 @@ def main(entrada: str, saida: str, n_linhas: str = "8") -> int:
         f"\\caption{{Exemplo das duas etapas de recuperação (banco \\texttt{{{esc(e['db_id'])}}}).}}\n\\footnotesize\n"
         "\\begin{tabularx}{\\linewidth}{@{}>{\\raggedright\\arraybackslash}p{3.3cm}X@{}}\n\\toprule\n"
         f"\\textbf{{Pergunta}} & {esc(e['pergunta'])} \\\\\n"
-        f"\\textbf{{Delexicalizada}} & {marcadores(e['pergunta_delexicalizada'])} \\\\\n"
-        f"\\textbf{{Consulta preliminar (C4)}} & {tt(e['c4']['consulta_preliminar'])} \\\\\n"
+        f"\\textbf{{Pergunta mascarada}} & {marcadores(e['pergunta_delexicalizada'])} \\\\\n"
+        f"\\textbf{{Consulta preliminar}} & {tt(e['c4']['consulta_preliminar'])} \\\\\n"
         f"\\textbf{{Assinatura (preliminar)}} & {esc(assinatura(e['c4']['assinatura_preliminar']))} \\\\\n"
         "\\bottomrule\n\\end{tabularx}\n\n\\vspace{0.8\\baselineskip}\n"
         "\\begin{tabularx}{\\linewidth}{@{}c>{\\raggedright\\arraybackslash}Xccccc@{}}\n\\toprule\n"
         " & & \\multicolumn{3}{c}{\\textbf{Pontuação}} & & \\\\\n\\cmidrule(lr){3-5}\n"
-        "\\textbf{Pos. inicial} & \\textbf{Pergunta da demonstração candidata} & "
+        "\\textbf{Pos. inicial} & \\textbf{Pergunta do exemplo candidato} & "
         "$\\boldsymbol{\\mathrm{sim}_{\\mathrm{perg}}}$ & $\\boldsymbol{\\mathrm{sim}_{\\mathrm{estr}}}$ & "
         "\\textbf{Escore} & \\textbf{Pos. final} & \\textbf{Seleção} \\\\\n\\midrule\n"
         f"{corpo}\n\\bottomrule\n\\end{{tabularx}}\n"
         "\\par\\vspace{0.3\\baselineskip}\n\\parbox{\\linewidth}{\\footnotesize\\raggedright "
         f"Pergunta do conjunto de validação, com $k = {k}$, $N = {cfg['n_candidates']}$ e $\\lambda = {lam}$. "
         "Assinatura: só as características presentes (as demais são zero ou ausentes). "
-        "Pos. inicial: posição pela similaridade da pergunta delexicalizada ($\\mathrm{sim}_{\\mathrm{perg}}$); "
-        "as $k$ primeiras formam a seleção de C3. $\\mathrm{sim}_{\\mathrm{estr}}$: similaridade entre a assinatura "
-        "da consulta preliminar e a da consulta da demonstração. Escore e posição final: Equação \\ref{eq:escore}; as "
-        "$k$ primeiras formam a seleção de C4. Seleção: condições que incluíram a demonstração no \\textit{prompt}; em "
-        "cinza, as que entram em só uma das duas. A consulta de referência não participa da seleção. As perguntas são "
+        "Consulta preliminar: a gerada sem exemplos na reordenação estrutural. "
+        "Pos. inicial: posição pela similaridade da pergunta mascarada ($\\mathrm{sim}_{\\mathrm{perg}}$); "
+        "as $k$ primeiras formam a seleção da recuperação pela pergunta mascarada. $\\mathrm{sim}_{\\mathrm{estr}}$: "
+        "similaridade entre a assinatura da consulta preliminar e a da consulta do exemplo. Escore e posição final: "
+        "Equação \\ref{eq:escore}; as $k$ primeiras formam a seleção da reordenação estrutural. Seleção: estratégias "
+        "que incluíram o exemplo no \\textit{prompt} (mascarada: recuperação pela pergunta mascarada; reordenação: "
+        "reordenação estrutural); em cinza, os exemplos que entram em só uma das duas. A consulta de referência não "
+        "participa da seleção. As perguntas são "
         "reproduzidas literalmente do conjunto de dados, inclusive em suas repetições.}\n"
         "\\vspace{0.1\\baselineskip}\n\\newline \\footnotesize \\textbf{Fonte: Autoria própria (2026).}\n"
         "\\label{tab:exemplo_mecanismo}\n\\end{table}\n"

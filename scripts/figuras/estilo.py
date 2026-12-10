@@ -27,15 +27,23 @@ CINZA_CLARO = "#eeedea"
 CINZA_MEDIO = "#c9c8c2"
 # Rampa ordinal de um matiz (fácil -> extra), do claro ao escuro.
 RAMPA = ("#86b6ef", "#3987e5", "#1c5cab", "#0d366b")
-# Condições: cor por entidade (ordem fixa), com marcador próprio.
+# Estratégias: cor por entidade (ordem fixa), com marcador próprio. Os códigos C0–C4 são só as chaves do
+# arquivo de análise; nas figuras aparece sempre o nome da estratégia.
 COR_CONDICAO = {"C0": "#8a8983", "C1": "#eda100", "C2": AZUL, "C3": LARANJA, "C4": AQUA}
 MARCADOR = {"C0": "o", "C1": "s", "C2": "D", "C3": "^", "C4": "v"}
 NOME_CONDICAO = {
-    "C0": "C0 – Sem demonstrações",
-    "C1": "C1 – Exemplos fixos",
-    "C2": "C2 – Similaridade da pergunta",
-    "C3": "C3 – Pergunta delexicalizada",
-    "C4": "C4 – Duas etapas",
+    "C0": "Sem exemplos",
+    "C1": "Exemplos fixos",
+    "C2": "Recuperação pela pergunta",
+    "C3": "Recuperação pela pergunta mascarada",
+    "C4": "Reordenação estrutural",
+}
+NOME_CURTO = {
+    "C0": "Sem exemplos",
+    "C1": "Exemplos fixos",
+    "C2": "Pela pergunta",
+    "C3": "Pergunta mascarada",
+    "C4": "Reordenação estrutural",
 }
 
 

@@ -23,19 +23,31 @@ import sys
 from pathlib import Path
 
 CONDS = ("C0", "C1", "C2", "C3", "C4")
+# Os códigos C0--C4 continuam sendo as chaves do arquivo de análise, mas nunca aparecem na monografia: tabelas,
+# legendas e notas usam o nome da estratégia por extenso (pedido da banca, dezembro de 2026).
 NOME = {
-    "C0": "C0 -- Sem demonstrações",
-    "C1": "C1 -- Exemplos fixos",
-    "C2": "C2 -- Similaridade da pergunta",
-    "C3": "C3 -- Pergunta delexicalizada",
-    "C4": "C4 -- Duas etapas",
+    "C0": "Sem exemplos",
+    "C1": "Exemplos fixos",
+    "C2": "Recuperação pela pergunta",
+    "C3": "Recuperação pela pergunta mascarada",
+    "C4": "Reordenação estrutural",
 }
-NOME_CURTO = {
-    "C0": "C0 -- Sem demonstr.",
-    "C1": "C1 -- Fixos",
-    "C2": "C2 -- Similaridade",
-    "C3": "C3 -- Delexicalizada",
-    "C4": "C4 -- Duas etapas",
+NOME_CURTO = {  # tabelas com muitas colunas
+    "C0": "Sem exemplos",
+    "C1": "Exemplos fixos",
+    "C2": "Pela pergunta",
+    "C3": "Pergunta mascarada",
+    "C4": "Reordenação estrutural",
+}
+# nome em texto corrido (notas)
+NOME_TEXTO = {c: n[0].lower() + n[1:] for c, n in NOME.items()}
+# diferenças pareadas: (nome curto, primeira $-$ segunda); a de C3 $-$ C2 é a comparação principal
+CONTRASTE = {
+    "C3-C2": ("Efeito do mascaramento", "pergunta mascarada $-$ pela pergunta"),
+    "C4-C2": ("H1", "reordenação estrutural $-$ pela pergunta"),
+    "C4-C3": ("Efeito da reordenação", "reordenação estrutural $-$ pergunta mascarada"),
+    "C2-C1": ("Efeito da recuperação", "pela pergunta $-$ exemplos fixos"),
+    "C1-C0": ("Efeito dos exemplos fixos", "exemplos fixos $-$ sem exemplos"),
 }
 FONTE = "\\vspace{0.1\\baselineskip}\n\\newline \\footnotesize \\textbf{Fonte: Autoria própria (2026).}"
 DESTAQUE = "\\cellcolor{black!10}"
@@ -84,6 +96,12 @@ def grupo(titulo: str, n: int) -> str:
 def bloco(titulo: str, ncols: int) -> str:
     """Linha de subtítulo que separa grupos de linhas no corpo da tabela."""
     return f"\\multicolumn{{{ncols}}}{{l}}{{\\textit{{{titulo}}}}} \\\\"
+
+
+def duas_linhas(nome: str) -> str:
+    """Cabeçalho de coluna com o nome da estratégia em duas linhas (a última palavra embaixo)."""
+    primeira, ultima = nome.rsplit(" ", 1)
+    return f"\\begin{{tabular}}[b]{{@{{}}c@{{}}}}{b(primeira)} \\\\ {b(ultima)}\\end{{tabular}}"
 
 
 def inteiro(n: int) -> str:
@@ -142,31 +160,36 @@ def val_condicoes(a: dict) -> str:
         )
     n = a["n_exemplos"]
     cabecalho = (" & " + grupo("Acurácia de execução (\\%)", 2) + " & & \\\\\n\\cmidrule(lr){2-3}\n"
-                 + b("Condição") + " & " + b("Português") + " & " + b("Inglês") + " & "
+                 + b("Estratégia") + " & " + b("Português") + " & " + b("Inglês") + " & "
                  + b("Acerto estr. (\\%)") + " & " + b("Tokens ent."))
     return tabela(
         "lcccc", cabecalho, linhas,
-        f"Acurácia de execução por condição e idioma na validação ($n = {n}$).",
+        f"Acurácia de execução por estratégia e idioma na validação ($n = {n}$).",
         "tab:validacao_ptbr",
         "Configuração candidata. Acerto estrutural e \\textit{tokens} de entrada: perguntas em português; "
-        "\\textit{tokens}: média por pergunta, em C4 somadas as duas chamadas ao modelo.",
+        "\\textit{tokens}: média por pergunta; na reordenação estrutural, somadas as duas chamadas ao modelo.",
+        fonte="\\footnotesize",
     )
 
 
 def contrastes(a: dict, rotulo: str, legenda: str, com_holm: bool) -> str:
-    """Contrastes pareados, em dois blocos: a família confirmatória (corrigida por Holm) e os exploratórios."""
-    papeis = (("C3-C2", "C3 $-$ C2 (primária)"), ("C4-C2", "C4 $-$ C2 (H1)"), ("C4-C3", "C4 $-$ C3 (componente)"),
-              ("C2-C1", "C2 $-$ C1 (recuperação)"), ("C1-C0", "C1 $-$ C0 (exemplos fixos)"))
+    """Diferenças pareadas, em dois blocos: a família confirmatória (corrigida por Holm) e as exploratórias.
+
+    Cada linha leva o nome curto da diferença; a nota diz qual estratégia é subtraída de qual."""
+    ordem = ("C3-C2", "C4-C2", "C4-C3", "C2-C1", "C1-C0")
     holm = a.get("familia_confirmatoria_holm") or {}
     por_familia = (a.get("sensibilidade_familias") or {}).get("contrastes") or {}
     ncols = 5 + (1 if por_familia else 0) + (1 if com_holm else 0)
 
-    def linha(chave: str, nome: str) -> str | None:
+    def nome(chave: str) -> str:
+        return CONTRASTE[chave][0] + (" (comparação principal)" if chave == "C3-C2" else "")
+
+    def linha(chave: str) -> str | None:
         c = a["contrastes"].get(f"{chave}|pt")
         if not c:
             return None
         m = c["mcnemar"]
-        celulas = [nome, sinal(c["diferenca_pp"], 2), ic(c["ic95"], 2)]
+        celulas = [nome(chave), sinal(c["diferenca_pp"], 2), ic(c["ic95"], 2)]
         if por_familia:
             f = por_familia.get(f"{chave}|pt")
             celulas.append(ic(f["ic95_por_familia"], 2) if f else "---")
@@ -176,32 +199,39 @@ def contrastes(a: dict, rotulo: str, legenda: str, com_holm: bool) -> str:
             celulas.append(pval(h["p_holm"]) if h else "---")
         return " & ".join(celulas) + " \\\\"
 
+    presentes = [ch for ch in ordem if f"{ch}|pt" in a["contrastes"]]
     linhas: list[str] = []
     if com_holm:
-        conf = [ch for ch, _ in papeis if f"{ch}|pt" in holm]
+        conf = [ch for ch in presentes if f"{ch}|pt" in holm]
         linhas.append(bloco("Família confirmatória (correção de Holm)", ncols))
-        linhas += [x for ch, nome in papeis if ch in conf and (x := linha(ch, nome))]
+        linhas += [x for ch in conf if (x := linha(ch))]
         linhas.append("\\addlinespace")
-        linhas.append(bloco("Contrastes exploratórios", ncols))
-        linhas += [x for ch, nome in papeis if ch not in conf and (x := linha(ch, nome))]
+        linhas.append(bloco("Diferenças exploratórias", ncols))
+        linhas += [x for ch in presentes if ch not in conf and (x := linha(ch))]
     else:
-        linhas += [x for ch, nome in papeis if (x := linha(ch, nome))]
+        linhas += [x for ch in presentes if (x := linha(ch))]
 
     n_ic = 2 if por_familia else 1
     n_p = 2 if com_holm else 1
     sup = (" & & " + grupo("IC de 95\\%", n_ic) + " & & " + grupo("Valor-p", n_p) + " \\\\\n"
            + f"\\cmidrule(lr){{3-{2 + n_ic}}}\\cmidrule(lr){{{4 + n_ic}-{3 + n_ic + n_p}}}\n")
-    inf = (b("Contraste") + " & " + b("Diferença (pp)") + " & " + (b("Pergunta") + " & " + b("Família")
+    inf = (b("Comparação") + " & " + b("Diferença (pp)") + " & " + (b("Pergunta") + " & " + b("Família")
            if por_familia else b("Pergunta")) + " & " + b("Discordantes") + " & " + b("Exato")
            + (" & " + b("Holm") if com_holm else ""))
+    def no_texto(ch: str) -> str:  # minúscula no meio da frase, exceto H1
+        n = CONTRASTE[ch][0]
+        return n if n.startswith("H") else n[0].lower() + n[1:]
+
+    definicoes = "; ".join(f"{no_texto(ch)}: {CONTRASTE[ch][1]}" for ch in presentes)
     return tabela(
-        "l" + "c" * (ncols - 1), sup + inf, linhas, legenda, rotulo,
-        "pp: pontos percentuais. IC: intervalo de confiança de 95\\%, por reamostragem pareada estratificada por "
+        ">{\\raggedright\\arraybackslash}X" + "c" * (ncols - 1), sup + inf, linhas, legenda, rotulo,
+        "Diferenças de acurácia entre duas estratégias, em pontos percentuais (pp): " + definicoes + ". "
+        "IC: intervalo de confiança de 95\\%, por reamostragem pareada estratificada por "
         "banco, com a pergunta como unidade reamostrada" + ("; na coluna Família, a unidade reamostrada é a família "
         "canônica (análise de sensibilidade)" if por_familia else "") + ". Discordantes: perguntas em que só a "
-        "primeira condição acerta / só a segunda acerta. Valor-p: teste exato de McNemar, bilateral"
+        "primeira estratégia acerta / só a segunda acerta. Valor-p: teste exato de McNemar, bilateral"
         + ("; Holm: valor-p ajustado da família confirmatória" if com_holm else "") + "." + ARRED,
-        fonte="\\footnotesize",
+        fonte="\\footnotesize", largura="x", ajuste="\\setlength{\\tabcolsep}{3pt}\n",
     )
 
 
@@ -215,13 +245,13 @@ def teste_dificuldade(a: dict) -> str:
         if not cel:
             continue
         d = cel["por_dificuldade"]
-        linhas.append(f"{NOME[c]} & " + " & ".join(pct(d[k]["ex"]) for k in ("easy", "medium", "hard", "extra"))
+        linhas.append(f"{NOME_CURTO[c]} & " + " & ".join(pct(d[k]["ex"]) for k in ("easy", "medium", "hard", "extra"))
                       + f" & {b(pct(cel['ex']))} & {cel['nao_executaveis']} \\\\")
     d0 = a["celulas"]["C0|pt"]["por_dificuldade"]
     niveis = (("easy", "Fácil"), ("medium", "Médio"), ("hard", "Difícil"), ("extra", "Extra"))
     n_total = a["n_exemplos"]
     cabecalho = (" & " + grupo("Nível de dificuldade", 4) + " & & \\\\\n\\cmidrule(lr){2-5}\n"
-                 + b("Condição") + " & " + " & ".join(f"{b(rot)}" for _, rot in niveis) + " & " + b("Total")
+                 + b("Estratégia") + " & " + " & ".join(f"{b(rot)}" for _, rot in niveis) + " & " + b("Total")
                  + " & " + b("Não exec.") + " \\\\\n"
                  + " & " + " & ".join(f"\\footnotesize ($n = {d0[k]['n']}$)" for k, _ in niveis)
                  + f" & \\footnotesize ($n = {n_total}$) &")
@@ -238,20 +268,20 @@ def teste_dificuldade(a: dict) -> str:
 def teste_mcnemar(a: dict) -> str:
     c = a["contrastes"]["C3-C2|pt"]
     m = c["mcnemar"]
-    a_c, a_i = m["both_correct"] + m["only_a"], m["only_b"] + m["both_wrong"]  # linhas: C3
-    b_c, b_i = m["both_correct"] + m["only_b"], m["only_a"] + m["both_wrong"]  # colunas: C2
+    a_c, a_i = m["both_correct"] + m["only_a"], m["only_b"] + m["both_wrong"]  # linhas: C3 (pergunta mascarada)
+    b_c, b_i = m["both_correct"] + m["only_b"], m["only_a"] + m["both_wrong"]  # colunas: C2 (pela pergunta)
     linhas = [f"Correta & {m['both_correct']} & {DESTAQUE}{b(m['only_a'])} & {a_c} \\\\",
               f"Incorreta & {DESTAQUE}{b(m['only_b'])} & {m['both_wrong']} & {a_i} \\\\",
               "\\midrule",
               f"Total & {b_c} & {b_i} & {m['n']} \\\\"]
-    cabecalho = (" & " + grupo("C2", 2) + " & \\\\\n\\cmidrule(lr){2-3}\n"
-                 + b("C3") + " & " + b("Correta") + " & " + b("Incorreta") + " & " + b("Total"))
+    cabecalho = (" & " + grupo(NOME["C2"], 2) + " & \\\\\n\\cmidrule(lr){2-3}\n"
+                 + b(NOME["C3"]) + " & " + b("Correta") + " & " + b("Incorreta") + " & " + b("Total"))
     return tabela(
         "lccc", cabecalho, linhas,
-        f"Comparação pareada entre as condições C3 e C2 em português brasileiro ($n = {m['n']}$).",
+        f"Comparação principal: pergunta mascarada $\\times$ pela pergunta, em português ($n = {m['n']}$).",
         "tab:mcnemar",
-        f"Em destaque, os {m['only_a'] + m['only_b']} pares discordantes, os únicos considerados pelo teste exato "
-        f"de McNemar (valor-p de {pval(m['p_value'])}).",
+        f"Desfecho de cada pergunta nas duas estratégias. Em destaque, os {m['only_a'] + m['only_b']} pares "
+        f"discordantes, os únicos considerados pelo teste exato de McNemar (valor-p de {pval(m['p_value'])}).",
         largura=False,
     )
 
@@ -268,14 +298,14 @@ def teste_recuperador(a: dict) -> str:
                       f"{pct(en['acerto_estrutural']) if en else '---'}{extra} \\\\")
     rec = a["celulas"].get("C4|pt", {}).get("recurso_ordenacao_inicial")
     cabecalho = (" & " + grupo("Acerto estrutural (\\%)", 2) + (" \\\\" if k_unico else " & \\\\")
-                 + "\n\\cmidrule(lr){2-3}\n" + b("Condição") + " & " + b("Português") + " & " + b("Inglês")
+                 + "\n\\cmidrule(lr){2-3}\n" + b("Estratégia") + " & " + b("Português") + " & " + b("Inglês")
                  + ("" if k_unico else " & " + b("$k$ efetivo")))
-    nota = ("Proporção de perguntas com ao menos uma demonstração, entre as que entraram no \\textit{prompt}, de "
+    nota = ("Proporção de perguntas com ao menos um exemplo, entre os que entraram no \\textit{prompt}, de "
             "assinatura compatível com a da consulta de referência. "
-            + (f"O número efetivo de demonstrações foi {num(next(iter(k_ef)), 2)} em todas as condições. "
-               if k_unico else "$k$ efetivo: número médio de demonstrações no \\textit{prompt}. ")
-            + (f"Em C4, a consulta preliminar recorreu à ordenação inicial em {pct(rec)}\\% das perguntas."
-               if rec is not None else ""))
+            + (f"O número efetivo de exemplos foi {num(next(iter(k_ef)), 2)} em todas as estratégias. "
+               if k_unico else "$k$ efetivo: número médio de exemplos no \\textit{prompt}. ")
+            + (f"Na reordenação estrutural, a consulta preliminar recorreu à ordenação inicial em {pct(rec)}\\% "
+               "das perguntas." if rec is not None else ""))
     return tabela(
         "lcc" + ("" if k_unico else "c"), cabecalho, linhas,
         "Desempenho do recuperador no conjunto de teste.", "tab:recuperador", nota,
@@ -294,7 +324,7 @@ def teste_idiomas(a: dict) -> str:
         return ""  # análise parcial, sem o inglês
     cabecalho = (" & " + grupo("Acurácia de execução (\\%)", 2) + " & " + grupo("Diferença EN $-$ PT", 2)
                  + " \\\\\n\\cmidrule(lr){2-3}\\cmidrule(lr){4-5}\n"
-                 + b("Condição") + " & " + b("Português") + " & " + b("Inglês") + " & " + b("pp") + " & "
+                 + b("Estratégia") + " & " + b("Português") + " & " + b("Inglês") + " & " + b("pp") + " & "
                  + b("IC de 95\\%"))
     return tabela(
         "lcccc", cabecalho, linhas,
@@ -306,7 +336,7 @@ def teste_idiomas(a: dict) -> str:
 
 
 def teste_custo(a: dict) -> str:
-    """Custo por condição. As colunas de latência só existem quando a passagem dedicada foi medida."""
+    """Custo por estratégia. As colunas de latência só existem quando a passagem dedicada foi medida."""
     lat = (a.get("custo") or {}).get("latencia") or {}
     tem_lat = all(lat.get(f"{c}|pt") for c in CONDS)
     linhas = []
@@ -319,29 +349,32 @@ def teste_custo(a: dict) -> str:
         ganho = "---" if c == "C0" or cu["ganho_pp_por_100_tokens"] is None else sinal(cu["ganho_pp_por_100_tokens"], 2)
         latencia = (f"{num(l['total_ms_p50'] / 1000, 2)} & {num(l['total_ms_p95'] / 1000, 2)} & " if tem_lat else "")
         linhas.append(
-            f"{c} & {pct(cel['ex'])} & {cu['chamadas_ao_modelo']} & "
+            f"{NOME_CURTO[c]} & {pct(cel['ex'])} & {cu['chamadas_ao_modelo']} & "
             f"{inteiro(round(cel['prompt_tokens_total_medio']))} & "
             f"{num(cel['completion_tokens_total_medio'], 0)} & {num(cel['latencia_lote_por_item_ms_media'] / 1000, 2)} & "
             f"{latencia}{ganho} \\\\"
         )
     prot = (a.get("custo") or {}).get("latencia_protocolo") or {}
-    nota = ("Condições como no Quadro \\ref{tab:condicoes}. EX: acurácia de execução. Rodada principal: médias por pergunta no conjunto de teste em português; em "
-            "C4, os \\textit{tokens} somam as duas chamadas ao modelo. Tempo: tempo de geração do lote de quatro "
-            "perguntas dividido por quatro; em C4, não inclui a consulta preliminar, cujo tempo é discutido no texto. "
+    nota = ("EX: acurácia de execução. Rodada principal: médias por pergunta no conjunto de teste em português. "
+            "Entrada e saída: \\textit{tokens} de entrada e de saída; na reordenação estrutural, somam as duas "
+            "chamadas ao modelo. Tempo: tempo de geração do "
+            "lote de quatro perguntas dividido por quatro; na reordenação estrutural, não inclui a consulta "
+            "preliminar. "
             + (f"Latência: passagem dedicada, com uma pergunta por vez ({prot.get('n_medicoes')} medições; "
-               f"{prot.get('gpu')}), mediana (p50) e percentil 95 (p95). " if tem_lat and prot else "")
+               f"{prot.get('gpu')}), mediana (p50) e percentil 95 (p95), incluída a consulta preliminar da "
+               "reordenação estrutural. " if tem_lat and prot else "")
             + "Ganho marginal: pontos percentuais de acurácia por cem \\textit{tokens} de entrada adicionais em "
-              "relação a C0.")
+              "relação à estratégia sem exemplos.")
     sup = (" & & " + grupo("Rodada principal (média por pergunta)", 4)
            + (" & " + grupo("Latência (s)", 2) if tem_lat else "")
            + " & " + b("Ganho") + " \\\\\n\\cmidrule(lr){3-6}" + ("\\cmidrule(lr){7-8}" if tem_lat else "") + "\n")
-    inf = (b("Condição") + " & " + b("EX (\\%)") + " & " + b("Chamadas") + " & " + b("Tokens ent.") + " & "
-           + b("Tokens saída") + " & " + b("Tempo (s)") + (" & " + b("p50") + " & " + b("p95") if tem_lat else "")
+    inf = (b("Estratégia") + " & " + b("EX (\\%)") + " & " + b("Chamadas") + " & " + b("Entrada") + " & "
+           + b("Saída") + " & " + b("Tempo (s)") + (" & " + b("p50") + " & " + b("p95") if tem_lat else "")
            + " & " + b("marginal"))
     return tabela(
         "lcccccc" + ("cc" if tem_lat else ""), sup + inf,
         linhas,
-        "Acurácia, custo e ganho marginal por condição, em português brasileiro.",
+        "Acurácia, custo e ganho marginal por estratégia, em português brasileiro.",
         "tab:custo",
         nota,
         posicao="!htbp",
@@ -362,7 +395,8 @@ def teste_erros(a: dict) -> str:
         valores = [a["erros"]["por_celula"][f"{c}|pt"][k] for c in conds]
         if k == "nao_analisada" and not any(valores):
             return None
-        return "\\quad " + curto[k] + " & " + " & ".join(str(v) for v in valores) + " \\\\"
+        # recuo de todas as linhas do rótulo (e não só da primeira), para quando ele quebra
+        return "\\setlength{\\leftskip}{1em}" + curto[k] + " & " + " & ".join(str(v) for v in valores) + " \\\\"
 
     linhas = [bloco("A consulta não executa (ou excede o limite de tempo)", ncols)]
     linhas += [x for k in nao_executa if (x := linha(k))]
@@ -374,13 +408,13 @@ def teste_erros(a: dict) -> str:
                   + " & ".join(b(a['erros']['por_celula'][f'{c}|pt']['total']) for c in conds) + " \\\\")
     return tabela(
         ">{\\raggedright\\arraybackslash}X" + "c" * len(conds),
-        b("Categoria (primeira regra que se aplica)") + " & " + " & ".join(b(c) for c in conds),
+        b("Categoria (primeira regra que se aplica)") + " & " + " & ".join(duas_linhas(NOME_CURTO[c]) for c in conds),
         linhas,
         "Predições incorretas em português brasileiro, por categoria de erro.",
         "tab:erros",
-        f"Contagens por condição, sobre {a['n_exemplos']} perguntas; categorias da rubrica automática da "
-        "Seção \\ref{sec:RubricaErros}, aplicadas na ordem em que aparecem.",
-        largura="x",
+        f"Contagens por estratégia, sobre {a['n_exemplos']} perguntas; categorias de uma rubrica automática, "
+        "aplicadas na ordem em que aparecem.",
+        largura="x", fonte="\\footnotesize", ajuste="\\setlength{\\tabcolsep}{4pt}\n",
     )
 
 
@@ -395,18 +429,18 @@ def teste_h3(a: dict) -> str:
         dif = "---" if h["diferenca_pp"] is None else f"{sinal(h['diferenca_pp'])} {ic(h['ic95'])}"
         aj = ("---" if h["diferenca_ajustada_dificuldade_pp"] is None else
               f"{sinal(h['diferenca_ajustada_dificuldade_pp'])} {ic(h['ic95_ajustada'])}")
-        linhas.append(f"{c} & {pct(h['ex_com_acerto_estrutural'])} & {n_com} & "
+        linhas.append(f"{NOME_CURTO[c]} & {pct(h['ex_com_acerto_estrutural'])} & {n_com} & "
                       f"{pct(h['ex_sem_acerto_estrutural'])} & {n_sem} & {dif} & {aj} \\\\")
     cabecalho = (" & " + grupo("Com acerto estr.", 2) + " & " + grupo("Sem acerto estr.", 2) + " & "
                  + grupo("Diferença (pp) e IC de 95\\%", 2) + " \\\\\n"
                  "\\cmidrule(lr){2-3}\\cmidrule(lr){4-5}\\cmidrule(lr){6-7}\n"
-                 + b("Condição") + " & " + b("EX (\\%)") + " & " + b("$n$") + " & " + b("EX (\\%)") + " & "
+                 + b("Estratégia") + " & " + b("EX (\\%)") + " & " + b("$n$") + " & " + b("EX (\\%)") + " & "
                  + b("$n$") + " & " + b("Bruta") + " & " + b("Ajustada"))
     return tabela(
         "lcccccc", cabecalho, linhas,
         "Acurácia de execução com e sem acerto estrutural, em português brasileiro.",
         "tab:h3",
-        "Acerto estrutural: presença, no \\textit{prompt}, de ao menos uma demonstração com assinatura compatível "
+        "Acerto estrutural: presença, no \\textit{prompt}, de ao menos um exemplo com assinatura compatível "
         "com a da consulta de referência. $n$: número de perguntas do grupo. Diferença: acurácia com acerto "
         "estrutural menos acurácia sem ele, em pontos percentuais (pp), com intervalo de confiança de 95\\% entre "
         "colchetes; a ajustada é a média das diferenças por nível de dificuldade, ponderada pelo número de "
@@ -428,26 +462,28 @@ def teste_literal(a: dict) -> str:
         return f"{sinal(d['diferenca_pp'])} {ic(d['ic95'])}" if d else "---"
 
     medidas = [
-        ("EX em C0, português (\\%)", lambda e: pct(e["ex"].get("C0|pt"))),
-        ("EX em C0, inglês (\\%)", lambda e: pct(e["ex"].get("C0|en"))),
-        ("Diferença EN $-$ PT em C0 (pp)", lambda e: cel((e.get("en_menos_pt") or {}).get("C0"))),
-        ("Diferença EN $-$ PT em C4 (pp)", lambda e: cel((e.get("en_menos_pt") or {}).get("C4"))),
-        ("Contraste C3 $-$ C2 em português (pp)", lambda e: cel(e.get("c3_menos_c2_pt"))),
+        ("EX sem exemplos, português (\\%)", lambda e: pct(e["ex"].get("C0|pt"))),
+        ("EX sem exemplos, inglês (\\%)", lambda e: pct(e["ex"].get("C0|en"))),
+        ("Diferença EN $-$ PT, sem exemplos (pp)", lambda e: cel((e.get("en_menos_pt") or {}).get("C0"))),
+        ("Diferença EN $-$ PT, reordenação estrutural (pp)", lambda e: cel((e.get("en_menos_pt") or {}).get("C4"))),
+        ("Efeito do mascaramento em português (pp)", lambda e: cel(e.get("c3_menos_c2_pt"))),
     ]
     linhas = [f"{nome} & " + " & ".join(f(e) for _, e in estratos) + " \\\\" for nome, f in medidas]
-    rot = {"LT": "Com literal traduzido", "SL": "Sem literal traduzido"}
+    rot = {"LT": "Com valor traduzido", "SL": "Sem valor traduzido"}
     cabecalho = (b("Medida") + " & " + " & ".join(b(rot[k]) for k, _ in estratos) + " \\\\\n"
                  + " & " + " & ".join(f"\\footnotesize ($n = {e['n']}$)" for _, e in estratos))
     nota = ("EX: acurácia de execução; pp: pontos percentuais; entre colchetes, o intervalo de confiança de 95\\%, "
-            "por reamostragem pareada estratificada por banco.")
+            "por reamostragem pareada estratificada por banco. Valor traduzido: a pergunta em português cita um valor "
+            "traduzido, que não coincide com o valor guardado no banco. Efeito do mascaramento: recuperação pela "
+            "pergunta mascarada $-$ recuperação pela pergunta.")
     c32 = dict(estratos).get("LT", {}).get("c3_menos_c2_pt")
     if c32 and c32["ic95"][0] == c32["ic95"][1]:
-        nota += (f" No estrato com literal traduzido, o intervalo do contraste C3 $-$ C2 tem amplitude nula: as "
-                 f"{c32['discordantes']} perguntas discordantes, ambas favoráveis a C3, são as únicas do estrato em "
-                 "seu banco, e a reamostragem estratificada por banco as inclui em todas as reamostras.")
+        nota += (f" No estrato com valor traduzido, o intervalo do efeito do mascaramento tem amplitude nula: as "
+                 f"{c32['discordantes']} perguntas discordantes, ambas favoráveis à pergunta mascarada, são as únicas "
+                 "do estrato em seu banco, e a reamostragem estratificada por banco as inclui em todas as reamostras.")
     return tabela(
         "lcc", cabecalho, linhas,
-        "Análise estratificada por literal traduzido (exploratória).",
+        "Análise estratificada por valor traduzido (exploratória).",
         "tab:literal", nota,
     )
 
@@ -462,7 +498,7 @@ def teste_em(a: dict) -> str:
                       f"{pct(en['em_oficial']) if en else '---'} & {en['em_predicao_nao_analisavel'] if en else '---'} \\\\")
     cabecalho = (" & " + grupo("Português", 2) + " & " + grupo("Inglês", 2)
                  + " \\\\\n\\cmidrule(lr){2-3}\\cmidrule(lr){4-5}\n"
-                 + b("Condição") + " & " + b("EM (\\%)") + " & " + b("Não analis.") + " & " + b("EM (\\%)")
+                 + b("Estratégia") + " & " + b("EM (\\%)") + " & " + b("Não analis.") + " & " + b("EM (\\%)")
                  + " & " + b("Não analis."))
     return tabela(
         "lcccc", cabecalho, linhas,
@@ -480,7 +516,7 @@ def main(val: Path, teste: Path | None, saida: Path) -> None:
     arquivos["val_condicoes"] = val_condicoes(av)
     arquivos["val_contrastes"] = contrastes(
         av, "tab:validacao_contrastes",
-        f"Contrastes pareados em português brasileiro na validação ($n = {av['n_exemplos']}$).",
+        f"Diferenças pareadas de acurácia em português brasileiro na validação ($n = {av['n_exemplos']}$).",
         com_holm=False)
     if teste is not None:
         at = json.loads(teste.read_text(encoding="utf-8"))
@@ -488,7 +524,7 @@ def main(val: Path, teste: Path | None, saida: Path) -> None:
         arquivos["teste_mcnemar"] = teste_mcnemar(at)
         arquivos["teste_contrastes"] = contrastes(
             at, "tab:contrastes",
-            f"Contrastes pareados em português brasileiro no conjunto de teste ($n = {at['n_exemplos']}$).",
+            f"Diferenças pareadas de acurácia em português brasileiro no conjunto de teste ($n = {at['n_exemplos']}$).",
             com_holm=True)
         arquivos["teste_recuperador"] = teste_recuperador(at)
         arquivos["teste_idiomas"] = teste_idiomas(at)

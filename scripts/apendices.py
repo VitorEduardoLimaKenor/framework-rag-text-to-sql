@@ -4,10 +4,14 @@ Uso: python scripts/apendices.py <dir_Post-Textual>
      (executar na raiz do repositório)
 
 Gera:
-  apendice-a-prompt.tex   o prompt completo de uma pergunta de teste em C3, em português e em inglês, remontado
-                          por `build_prompt` e conferido pelo SHA-256 gravado no registro do teste
-  apendice-b-bancos.tex   os 17 bancos do recorte: famílias, perguntas por partição, acurácia de C0 e C3 em
-                          português e o ganho de C3 sobre C0 nos dois idiomas
+  apendice-a-prompt.tex   o prompt completo de uma pergunta de teste na recuperação pela pergunta mascarada (C3),
+                          em português e em inglês, remontado por `build_prompt` e conferido pelo SHA-256 gravado
+                          no registro do teste
+  apendice-b-bancos.tex   os 17 bancos do recorte: famílias, perguntas por partição, acurácia sem exemplos (C0) e
+                          com a recuperação pela pergunta mascarada (C3) em português e o ganho de C3 sobre C0 nos
+                          dois idiomas
+
+Nos textos gerados, as estratégias aparecem pelo nome; os códigos C0–C4 são só as chaves dos registros.
 """
 
 from __future__ import annotations
@@ -29,7 +33,7 @@ REGISTRO = ART / "runs-v2/confirmatorio-test-a99f7394fedc945b-fb350ed2.jsonl"
 MANIFESTO = ART / "manifest.json"
 ANALISE = RAIZ / "resultados/confirmatorio/analise-test-a99f7394fedc945b.json"
 TABELAS = RAIZ / "data/spider/tables.json"
-EXEMPLO = "spider_train_spider_3289"  # banco college_1: o mesmo item da Figura do prompt e do quadro do literal
+EXEMPLO = "spider_train_spider_3289"  # banco college_1: o mesmo item da Figura do prompt e do quadro do valor traduzido
 OMITIDO = "[esquema do banco: idêntico ao da versão em português, omitido aqui]"
 
 
@@ -85,19 +89,24 @@ def apendice_a() -> str:
     opc = "[breaklines, breakanywhere, fontsize=\\scriptsize, frame=single, framesep=2mm]"
     return (
         "\\chapter{\\textit{PROMPT} COMPLETO DE UMA PERGUNTA DO CONJUNTO DE TESTE}\\label{apx:prompt}\n\n"
-        "Este apêndice reproduz, sem abreviação, o \\textit{prompt} recebido pelo modelo de linguagem na condição C3 "
-        "para a pergunta de teste do banco \\texttt{college\\_1} apresentada na Figura \\ref{fig:estrutura_prompt} e "
-        "no Quadro \\ref{tab:exemplo_literal}, nas versões em português brasileiro e em inglês. Os dois textos foram "
-        "remontados pelo código do experimento, a partir do manifesto de dados e das demonstrações gravadas no "
+        "Este apêndice reproduz, sem abreviação, o \\textit{prompt} recebido pelo modelo de linguagem na estratégia "
+        "de recuperação pela pergunta mascarada para a pergunta de teste do banco \\texttt{college\\_1} apresentada "
+        "na Figura \\ref{fig:estrutura_prompt}, nas versões em português brasileiro e em inglês. Os dois textos foram "
+        "remontados pelo código do experimento, a partir do manifesto de dados e dos exemplos gravados no "
         "registro do teste, e conferidos pelo resumo criptográfico (SHA-256) que o registro guarda de cada "
         "\\textit{prompt}. As linhas longas foram quebradas para caber na página. O texto é enviado ao modelo como "
-        "uma única mensagem do usuário, no formato de conversa do próprio modelo, conforme a Seção \\ref{sec:Prompt}. "
+        "uma única mensagem do usuário, no formato de conversa do próprio modelo. "
         "Na versão em inglês, o esquema, idêntico ao da versão em português, foi omitido.\n\n"
         "\\section{VERSÃO EM PORTUGUÊS BRASILEIRO}\n\n"
         f"\\begin{{Verbatim}}{opc}\n{pt}\n\\end{{Verbatim}}\n\n"
         "\\section{VERSÃO EM INGLÊS}\n\n"
         f"\\begin{{Verbatim}}{opc}\n{en}\n\\end{{Verbatim}}\n"
     )
+
+
+def _duas(l1: str, l2: str) -> str:
+    """Cabeçalho de coluna em duas linhas, em negrito."""
+    return f"\\begin{{tabular}}[b]{{@{{}}c@{{}}}}\\textbf{{{l1}}} \\\\ \\textbf{{{l2}}}\\end{{tabular}}"
 
 
 def apendice_b() -> str:
@@ -129,24 +138,27 @@ def apendice_b() -> str:
     corpo = "\n".join(linhas)
     return (
         "\\chapter{BANCOS DO RECORTE E RESULTADOS POR BANCO}\\label{apx:bancos}\n\n"
-        "A Tabela \\ref{tab:bancos} lista os 17 bancos do recorte de domínio único descrito na Seção "
-        "\\ref{sec:ComposicaoParticoes}, com o número de famílias canônicas e de perguntas em cada partição, a acurácia "
-        "de execução das condições C0 e C3 no conjunto de teste em português brasileiro e o ganho de C3 sobre C0 nos dois "
-        "idiomas. Os valores por banco apoiam-se em poucas perguntas, de 22 a 42, e servem para mostrar a variação entre "
-        "os bancos, discutida nas limitações do Capítulo \\ref{chp:CONCLUSAO}, e não para comparar bancos entre si.\n\n"
+        "A Tabela \\ref{tab:bancos} lista os 17 bancos do recorte usado no experimento, com o número de famílias "
+        "canônicas e de perguntas em cada partição, a acurácia de execução da estratégia sem exemplos e da recuperação "
+        "pela pergunta mascarada no conjunto de teste em português brasileiro e o ganho da segunda sobre a primeira nos "
+        "dois idiomas. Os valores por banco apoiam-se em poucas perguntas, de 22 a 42, e servem para mostrar a variação "
+        "entre os bancos, e não para comparar bancos entre si.\n\n"
         "\\begin{table}[!htbp]\n\\centering\n"
         "\\caption{Bancos do recorte: partições e acurácia de execução no conjunto de teste.}\n\\footnotesize\n"
         "\\setlength{\\tabcolsep}{2pt}\n"
         "\\begin{tabular*}{\\linewidth}{@{\\extracolsep{\\fill}}lcccccccc@{}}\n\\toprule\n"
         " & & \\multicolumn{3}{c}{\\textbf{Perguntas}} & \\multicolumn{2}{c}{\\textbf{EX em PT (\\%)}} & "
-        "\\multicolumn{2}{c}{\\textbf{C3 $-$ C0 (pp)}} \\\\\n"
+        "\\multicolumn{2}{c}{\\textbf{Ganho (pp)}} \\\\\n"
         "\\cmidrule(lr){3-5}\\cmidrule(lr){6-7}\\cmidrule(lr){8-9}\n"
-        "\\textbf{Banco} & \\textbf{Famílias} & \\textbf{Base} & \\textbf{Validação} & \\textbf{Teste} & \\textbf{C0} & "
-        "\\textbf{C3} & \\textbf{PT} & \\textbf{EN} \\\\\n\\midrule\n"
+        "\\textbf{Banco} & \\textbf{Famílias} & \\textbf{Base} & \\textbf{Validação} & \\textbf{Teste} & "
+        + _duas("Sem", "exemplos") + " & " + _duas("Pergunta", "mascarada")
+        + " & \\textbf{PT} & \\textbf{EN} \\\\\n\\midrule\n"
         f"{corpo}\n\\bottomrule\n\\end{{tabular*}}\n"
         "\\par\\vspace{0.3\\baselineskip}\n\\parbox{\\linewidth}{\\footnotesize\\raggedright "
         "$^{*}$: banco da partição de desenvolvimento do \\textit{Spider}; os demais vêm da partição de treinamento. "
-        "Base: base de demonstrações. EX: acurácia de execução; pp: pontos percentuais. As perguntas da base e da "
+        "Base: base de exemplos. EX: acurácia de execução; pp: pontos percentuais. Pergunta mascarada: recuperação pela "
+        "pergunta mascarada. Ganho: acurácia da recuperação pela pergunta mascarada menos a da estratégia sem exemplos. "
+        "As perguntas da base e da "
         "validação contam uma vez, embora existam nos dois idiomas.}\n"
         "\\vspace{0.1\\baselineskip}\n\\newline \\footnotesize \\textbf{Fonte: Autoria própria (2026).}\n"
         "\\label{tab:bancos}\n\\end{table}\n"

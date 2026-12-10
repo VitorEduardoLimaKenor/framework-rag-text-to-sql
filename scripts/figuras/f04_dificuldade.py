@@ -19,7 +19,7 @@ GRUPOS = (
     ("spider_train", "Spider – treinamento"),
     ("spider_dev", "Spider – desenvolvimento"),
     ("recorte", "Recorte (17 bancos)"),
-    ("recorte_pool", "· Base de demonstrações"),
+    ("recorte_pool", "· Base de exemplos"),
     ("recorte_val", "· Validação"),
     ("recorte_test", "· Teste"),
 )

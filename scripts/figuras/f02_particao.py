@@ -63,15 +63,15 @@ def main(spider_root: Path, manifesto: Path, saida: Path) -> None:
     seta(ax, 50, 54, 50, 46.5)
     ax.text(51.5, 50.2, "bancos com pelo menos 90 perguntas e 25 famílias", ha="left", va="center", fontsize=6.9,
             color=estilo.TINTA_2)
-    caixa(ax, 17, 35.5, 66, 11, "Recorte de domínio único",
+    caixa(ax, 17, 35.5, 66, 11, "Recorte usado no experimento",
           f"{bancos} bancos · {milhar(n)} perguntas · {len(todas)} famílias canônicas\n"
           "(consultas iguais após normalizar apelidos, formatação e literais)")
     ax.text(51.5, 31.2, "alocação por família, dentro de cada banco;\nos dois idiomas de uma pergunta ficam juntos",
             ha="left", va="center", fontsize=6.9, color=estilo.TINTA_2, linespacing=1.25)
 
     partes = (
-        ("pool", "Base de demonstrações", estilo.CINZA_CLARO, estilo.TINTA_3, 0.8,
-         "indexadas nos dois idiomas:\n{d} demonstrações"),
+        ("pool", "Base de exemplos", estilo.CINZA_CLARO, estilo.TINTA_3, 0.8,
+         "indexados nos dois idiomas:\n{d} exemplos"),
         ("val", "Validação", "#ffffff", estilo.TINTA_3, 0.8,
          "escolha de $k$, $N$ e $\\lambda$;\nredesignação do método"),
         ("test", "Teste", "#fbe3d8", estilo.LARANJA, 1.2,
@@ -89,7 +89,7 @@ def main(spider_root: Path, manifesto: Path, saida: Path) -> None:
         caixa(ax, x, 6.5, largura, 18.5, titulo, texto, cor=cor, borda=borda, lw=lw)
 
     ax.text(50, 2.2, "Auditoria automática: nenhuma família em mais de uma partição, nenhuma consulta canônica compartilhada "
-            "entre a base\nde demonstrações e o teste, nenhuma paráfrase de alta similaridade e nenhuma pergunta sem par "
+            "entre a base\nde exemplos e o teste, nenhuma paráfrase de alta similaridade e nenhuma pergunta sem par "
             "entre os idiomas.", ha="center", va="center", fontsize=6.6, color=estilo.TINTA_2, linespacing=1.3)
 
     for caminho in estilo.salvar(fig, saida, "particao_familias"):

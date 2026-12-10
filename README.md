@@ -332,16 +332,22 @@ diferenças (H2); associação entre acerto estrutural e correção (H3), bruta 
 ajustada pela dificuldade; estratos de literal traduzido; custo; sobreposição
 das demonstrações; rubrica automática de erros; sensibilidade ao DISTINCT; e,
 na validação, o poder exato do McNemar para o tamanho do teste. As tabelas e as
-figuras do Capítulo 5 saem desse arquivo, sem transcrição manual:
+figuras do Capítulo 5 saem desse arquivo, sem transcrição manual. Nas tabelas,
+figuras e apêndices gerados, as condições aparecem pelo nome da estratégia
+(sem exemplos, exemplos fixos, recuperação pela pergunta, recuperação pela
+pergunta mascarada e reordenação estrutural); os códigos C0–C4 ficam só nos
+registros e no código. A figura `acuracia_estrategias` traz o intervalo de
+Wilson de cada proporção, calculado das contagens de acertos, e
+`acuracia_dificuldade` repete os dados da tabela por dificuldade:
 
 ```bash
 python scripts/tabelas_cap5.py <analise-val.json> <analise-test.json> <Textual/tabelas>
-python scripts/figuras/resultados.py <analise-test.json> <Images>
+python scripts/figuras/resultados.py <analise-test.json> <Images>   # Cap. 5: acuracia_estrategias, acuracia_dificuldade, efeitos_pareados, acuracia_custo, acerto_estrutural_h3, literal_idiomas
 python scripts/figuras/f01_arquitetura.py <Images>
 python scripts/figuras/f09_fundamentos.py <Images>   # diagramas do Capítulo 2
 python scripts/figuras/f10_evolucao_text_sql.py <Images>   # Figura 1, adaptada de Shi et al. (2025)
-python scripts/figuras/f11_metodologia.py <Images>        # Cap. 4: fluxo de C4, prompt real (confere o SHA-256), protocolo
-python scripts/figuras/f12_fundamentos_extra.py <Images>  # Caps. 2 e 3: esquema × demonstrações, seleção, McNemar/bootstrap, linha do tempo
+python scripts/figuras/f11_metodologia.py <Images>        # Cap. 4: fluxo da reordenação estrutural, prompt real (confere o SHA-256), protocolo
+python scripts/figuras/f12_fundamentos_extra.py <Images>  # Caps. 2 e 3: esquema × exemplos, seleção, McNemar/bootstrap, linha do tempo
 python scripts/quadro_assinatura.py <Textual/tabelas/quadro_assinatura.tex>   # Quadro das 12 características, com os pesos do código
 python scripts/apendices.py <Post-Textual>   # Apêndices A (prompt, SHA-256 conferido) e B (bancos)
 python scripts/tabela_exemplo.py <exemplo-mecanismo.json> <Textual/tabelas/exemplo_mecanismo.tex>

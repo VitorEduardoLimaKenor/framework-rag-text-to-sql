@@ -76,13 +76,13 @@ def esquema_rag(saida: Path) -> None:
     # prompt
     d.caixa(ax, 63, 4, 22, 28.5, "", cor="#ffffff")
     d.rotulo(ax, 74, 29.6, "Prompt", fs=7.4, negrito=True, cor=estilo.TINTA)
-    for i, t in enumerate(("1. Instrução", "2. Itens recuperados", "3. Entrada do usuário")):
+    for i, t in enumerate(("1. Instrução\n(descrição da tarefa)", "2. Itens recuperados", "3. Entrada do usuário")):
         realce = i == 1
-        d.caixa(ax, 64.2, 21.2 - i * 7.2, 19.6, 5.4, t, fs=6.4, cor=d.REALCE if realce else "#ffffff",
+        d.caixa(ax, 64.2, 20.8 - i * 7.9, 19.6, 6.8, t, fs=6.4, cor=d.REALCE if realce else "#ffffff",
                 borda=estilo.LARANJA if realce else d.BORDA, lw=1.1 if realce else 0.7)
-    d.seta(ax, 60, yc + hc / 2 - 2.0, 64.2, 16.7)
-    d.linha(ax, [8, 8, 62], [yc, 9.5, 9.5])
-    d.seta(ax, 62, 9.5, 64.2, 9.5)
+    d.seta(ax, 60, yc + hc / 2 - 2.0, 64.2, 16.3)
+    d.linha(ax, [8, 8, 62], [yc, 8.4, 8.4])
+    d.seta(ax, 62, 8.4, 64.2, 8.4)
     d.caixa(ax, 87.5, 20, 12, 10, "Modelo de\nlinguagem", cor=estilo.CINZA_MEDIO, negrito=True, fs=6.8)
     d.caixa(ax, 87.5, 4, 12, 7.5, "Saída", negrito=True, fs=7.0)
     d.seta(ax, 85, 25, 87.5, 25)
