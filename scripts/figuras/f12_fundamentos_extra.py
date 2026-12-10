@@ -1,12 +1,10 @@
 """F12 — Diagramas adicionais do Capítulo 2 e linha do tempo do Capítulo 3.
 
-Gera cinco figuras:
+Gera quatro figuras (as de McNemar e do bootstrap passaram para f13_didaticas.py):
   em_x_ex                 EM e EX em dois casos reais do teste (Seção 2.5.2)
   esquema_x_demonstracoes recuperação de esquema (ilustrativa) e recuperação de exemplos
   selecao_demonstracoes   a mesma pergunta e dois exemplos candidatos: uma mais parecida na pergunta,
                           outra com a mesma estrutura de consulta (Seção 2.5.4)
-  comparacao_pareada      (a) tabela de pares do teste de McNemar e (b) reamostragem bootstrap pareada e
-                          estratificada (Seção 2.6); esquemática, sem dados do experimento
   linha_do_tempo          trabalhos do Capítulo 3 por ano e por eixo de análise
 
 Uso: python scripts/figuras/f12_fundamentos_extra.py <dir_saida>
@@ -89,85 +87,6 @@ def selecao_demonstracoes(saida: Path) -> None:
            cor=estilo.AZUL)
     rotulo(ax, 76.0, 44.5, "preferido pela similaridade\nestrutural", fs=6.6, ha="left", cor=estilo.LARANJA)
     estilo.salvar(fig, saida, "selecao_demonstracoes")
-
-
-def comparacao_pareada(saida: Path) -> None:
-    fig, ax = eixos(estilo.LARGURA, 3.3, ylim=(0, 60))
-
-    # ---------------- (a) McNemar
-    rotulo(ax, 0, 58.5, "(a) Teste de McNemar", fs=7.6, ha="left", negrito=True, cor=estilo.TINTA)
-    x0, y0, w, h = 14, 25, 14, 10.5
-    rotulo(ax, x0 + w, y0 + 2 * h + 6.6, "Sistema B", fs=7.0, negrito=True)
-    rotulo(ax, x0 + w / 2, y0 + 2 * h + 2.6, "acerta", fs=6.6)
-    rotulo(ax, x0 + 1.5 * w, y0 + 2 * h + 2.6, "erra", fs=6.6)
-    ax.text(1.5, y0 + h, "Sistema A", rotation=90, ha="center", va="center", fontsize=7.0, fontweight="bold",
-            color=estilo.TINTA_2)
-    rotulo(ax, x0 - 1.5, y0 + 1.5 * h, "acerta", fs=6.6, ha="right")
-    rotulo(ax, x0 - 1.5, y0 + 0.5 * h, "erra", fs=6.6, ha="right")
-    celulas = {(0, 1): ("a", "ambos acertam", False), (1, 1): ("b", "só A acerta", True),
-               (0, 0): ("c", "só B acerta", True), (1, 0): ("d", "ambos erram", False)}
-    for (i, j), (letra, desc, disc) in celulas.items():
-        x, y = x0 + i * w, y0 + j * h
-        ax.add_patch(Rectangle((x, y), w, h, facecolor=REALCE if disc else "#ffffff",
-                               edgecolor=estilo.LARANJA if disc else BORDA, linewidth=1.1 if disc else 0.7,
-                               zorder=3 if disc else 2))
-        ax.text(x + w / 2, y + h * 0.62, letra, ha="center", va="center", fontsize=9.5, fontweight="bold",
-                style="italic", zorder=4)
-        ax.text(x + w / 2, y + h * 0.24, desc, ha="center", va="center", fontsize=5.9, color=estilo.TINTA_2,
-                zorder=4)
-    ax.text(0, 19.5,
-            "Em destaque, os pares discordantes (b e c). Os pares em que os\n"
-            "dois sistemas acertam ou erram juntos não informam sobre a\n"
-            "diferença entre eles. Se os sistemas forem equivalentes, cada par\n"
-            "discordante cai em b ou em c com a mesma chance, e o valor-p\n"
-            "vem da distribuição binomial de b em b + c.",
-            ha="left", va="top", fontsize=6.3, color=estilo.TINTA_2, linespacing=1.25)
-    rotulo(ax, 0, 2.5, "diferença de acurácia entre A e B = (b $-$ c) / n", fs=6.6, ha="left", cor=estilo.TINTA)
-
-    # ---------------- (b) bootstrap
-    xb = 53
-    rotulo(ax, xb, 58.5, "(b) Bootstrap pareado e estratificado", fs=7.6, ha="left", negrito=True,
-           cor=estilo.TINTA)
-    cores_banco = (estilo.AZUL, estilo.AQUA, "#eda100")
-    rotulo(ax, xb + 7.2, 53.0, "amostra original", fs=6.4, italico=True)
-    for bi, cor in enumerate(cores_banco):
-        for k in range(4):
-            ax.add_patch(Rectangle((xb + 0.6 + k * 3.6, 46.6 - bi * 5.0), 3.0, 3.8, facecolor=cor,
-                                   edgecolor="#ffffff", alpha=0.85, zorder=2))
-    seta(ax, xb + 16.0, 43.0, xb + 22.0, 43.0)
-    rotulo(ax, xb + 36.0, 53.0, "$B$ reamostras", fs=6.4, italico=True)
-    rng = np.random.default_rng(7)
-    for r in range(3):
-        yy = 47.8 - r * 5.4
-        for bi, cor in enumerate(cores_banco):
-            sorteio = np.sort(rng.integers(0, 4, size=4))  # com reposição: repetições e ausências
-            for k, q in enumerate(sorteio):
-                ax.add_patch(Rectangle((xb + 23.0 + bi * 7.0 + k * 1.55, yy), 1.35, 3.2, facecolor=cor,
-                                       edgecolor="none", alpha=0.45 + 0.13 * q, zorder=2))
-        rotulo(ax, xb + 46.0, yy + 1.6, f"$d^*_{r + 1}$", fs=7.0)
-    rotulo(ax, xb + 33.5, 33.0, "...", fs=8)
-    rotulo(ax, xb + 46.0, 33.0, "$d^*_B$", fs=7.0)
-    ax.text(xb, 28.5,
-            "Cada quadrado é uma pergunta, com os desfechos dos dois sistemas;\n"
-            "a cor indica o banco. Cada reamostra sorteia, com reposição, o mesmo\n"
-            "número de perguntas de cada banco e recalcula a diferença $d^*$.",
-            ha="left", va="top", fontsize=6.0, color=estilo.TINTA_2, linespacing=1.25)
-    # distribuição das diferenças
-    xs = np.linspace(-3, 3, 200)
-    ys = np.exp(-xs ** 2 / 2)
-    gx, gy, gw, gh = xb + 3, 3.5, 36, 12
-    px, py = gx + (xs + 3) / 6 * gw, gy + ys * gh
-    ax.fill_between(px, gy, py, color=estilo.CINZA_MEDIO, zorder=1, linewidth=0)
-    sel = (xs > -1.96) & (xs < 1.96)
-    ax.fill_between(px[sel], gy, py[sel], color=estilo.AZUL, alpha=0.35, zorder=2, linewidth=0)
-    linha(ax, [gx, gx + gw], [gy, gy], cor=estilo.TINTA_3, lw=0.6)
-    for q, t in ((-1.96, "percentil 2,5"), (1.96, "percentil 97,5")):
-        xq = gx + (q + 3) / 6 * gw
-        linha(ax, [xq, xq], [gy, gy + gh * 0.5], cor=estilo.AZUL, lw=0.8)
-        rotulo(ax, xq, gy - 1.9, t, fs=5.8, cor=estilo.AZUL)
-    rotulo(ax, gx + gw / 2, gy + gh * 0.32, "IC de 95%", fs=6.6, negrito=True, cor=estilo.TINTA)
-    rotulo(ax, gx + gw + 1.0, gy + 5.0, "distribuição\nde $d^*_1, \\ldots, d^*_B$", fs=5.9, ha="left")
-    estilo.salvar(fig, saida, "comparacao_pareada")
 
 
 def esquema_x_demonstracoes(saida: Path) -> None:
@@ -342,7 +261,6 @@ def main(saida: Path) -> None:
     esquema_x_demonstracoes(saida)
     em_x_ex(saida)
     selecao_demonstracoes(saida)
-    comparacao_pareada(saida)
     linha_do_tempo(saida)
 
 
