@@ -1,6 +1,6 @@
 """F10 — Evolução da acurácia de execução no Spider (Figura 1, Capítulo 1).
 
-Redesenho, em português, da Figura 2 de Shi et al. (2025), "The evolution of
+Redesenho, em Português, da Figura 2 de Shi et al. (2025), "The evolution of
 Text-to-SQL approach over time": acurácia de execução, no conjunto de teste do
 Spider, das abordagens que lideraram o placar, separadas em abordagens baseadas
 em modelos de linguagem pré-treinados (PLM) e em LLMs.

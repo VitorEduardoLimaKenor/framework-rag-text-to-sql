@@ -1,8 +1,8 @@
 """Figuras dos resultados, a partir do JSON de `tcc-rag analise`.
 
 Gera:
-  acuracia_estrategias   acurácia de execução de cada estratégia, em português e inglês, com IC de 95% (Wilson)
-  acuracia_dificuldade   acurácia em português por nível de dificuldade, para as cinco estratégias
+  acuracia_estrategias   acurácia de execução de cada estratégia, em Português e Inglês, com IC de 95% (Wilson)
+  acuracia_dificuldade   acurácia em Português por nível de dificuldade, para as cinco estratégias
   efeitos_pareados       diferenças pareadas e diferença entre os ganhos nos dois idiomas, com IC de 95%
   acuracia_custo         acurácia × tokens de entrada e latência por pergunta
   acerto_estrutural_h3   acurácia com e sem acerto estrutural
@@ -56,7 +56,7 @@ def f06_efeitos(a: dict, saida: Path, sufixo: str) -> None:
     """Diferenças pareadas de acurácia de execução, com IC de 95%.
 
     Cada linha tem um título (o nome da diferença e as estratégias subtraídas) e, abaixo, o ponto e o intervalo
-    em português e em inglês; à direita, os valores."""
+    em Português e em Inglês; à direita, os valores."""
     linhas = [  # (chave, nome, primeira − segunda)
         ("C3-C2", "Efeito do mascaramento (comparação principal)", "pergunta mascarada − pela pergunta"),
         ("C4-C2", "H1", "reordenação estrutural − pela pergunta"),
@@ -67,7 +67,7 @@ def f06_efeitos(a: dict, saida: Path, sufixo: str) -> None:
     did = a.get("diferencas_em_diferencas") or {}  # diferença entre os ganhos sobre a estratégia sem exemplos
     extras = [(k, r1, r2) for k, r1, r2 in (
         ("h2_original_c4_c0", "Δ: reordenação estrutural × sem exemplos (H2)",
-         "ganho em português − ganho em inglês"),
+         "ganho em Português − ganho em Inglês"),
         ("exploratoria_c3_c0", "Δ: pergunta mascarada × sem exemplos", "exploratória"),
     ) if k in did]
     n_linhas = len(linhas) + len(extras)
@@ -132,7 +132,7 @@ def f06_efeitos(a: dict, saida: Path, sufixo: str) -> None:
     ax.xaxis.grid(True, zorder=0)
     ax.set_axisbelow(True)
     marcas = [
-        plt.Line2D([], [], color=estilo.AZUL, marker="o", markersize=6, linewidth=1.6, label="Português brasileiro"),
+        plt.Line2D([], [], color=estilo.AZUL, marker="o", markersize=6, linewidth=1.6, label="Português Brasileiro"),
         plt.Line2D([], [], color=estilo.LARANJA, marker="s", markersize=6, markerfacecolor="#ffffff",
                    markeredgewidth=1.4, linewidth=1.6, label="Inglês"),
     ]
@@ -322,13 +322,13 @@ def f11_literal(a: dict, saida: Path, sufixo: str) -> None:
 
 
 def acuracia_estrategias(a: dict, saida: Path, sufixo: str) -> None:
-    """Acurácia de execução de cada estratégia em português e em inglês, com o IC de 95% de cada proporção.
+    """Acurácia de execução de cada estratégia em Português e em Inglês, com o IC de 95% de cada proporção.
 
     O arquivo de análise não guarda intervalos por proporção (os do bootstrap são de diferenças), então o
     intervalo é o de Wilson, calculado das contagens de acertos (`acertos` e `n` de cada célula)."""
     conds = [c for c in CONDS if f"{c}|pt" in a["celulas"]]
     fig, ax = plt.subplots(figsize=(estilo.LARGURA, 0.5 * len(conds) + 0.95))
-    langs = (("pt", -0.13, estilo.AZUL, "o", True, "Português brasileiro"),
+    langs = (("pt", -0.13, estilo.AZUL, "o", True, "Português Brasileiro"),
              ("en", 0.13, estilo.LARANJA, "s", False, "Inglês"))
     los, his = [], []
     for i, c in enumerate(conds):
@@ -375,7 +375,7 @@ def acuracia_estrategias(a: dict, saida: Path, sufixo: str) -> None:
 
 
 def acuracia_dificuldade(a: dict, saida: Path, sufixo: str) -> None:
-    """Acurácia em português por nível de dificuldade (os mesmos dados da tabela teste_dificuldade)."""
+    """Acurácia em Português por nível de dificuldade (os mesmos dados da tabela teste_dificuldade)."""
     niveis = (("easy", "Fácil"), ("medium", "Médio"), ("hard", "Difícil"), ("extra", "Extra"))
     conds = [c for c in CONDS if f"{c}|pt" in a["celulas"]]
     fig, ax = plt.subplots(figsize=(estilo.LARGURA, 3.0))

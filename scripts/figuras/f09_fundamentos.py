@@ -8,7 +8,7 @@ Gera três figuras do Capítulo 2:
 Uso: python scripts/figuras/f09_fundamentos.py <dir_saida>
 
 O exemplo de Text-to-SQL é o item `spider_train_spider_3289` do manifesto
-(banco `college_1`): a pergunta em português é a da tradução de José e Cozman
+(banco `college_1`): a pergunta em Português é a da tradução de José e Cozman
 (2021), a consulta é a de referência do Spider e o resultado (5) é o da sua
 execução sobre o banco original.
 """

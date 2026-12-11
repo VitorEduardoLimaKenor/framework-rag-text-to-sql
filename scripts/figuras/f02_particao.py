@@ -58,7 +58,7 @@ def main(spider_root: Path, manifesto: Path, saida: Path) -> None:
     ax.axis("off")
 
     caixa(ax, 17, 54, 66, 11, "Spider 1.0 (treinamento e desenvolvimento)",
-          f"{bancos_spider} bancos · {milhar(n_spider)} perguntas, cada uma em inglês\ne em português brasileiro, "
+          f"{bancos_spider} bancos · {milhar(n_spider)} perguntas, cada uma em Inglês\ne em Português Brasileiro, "
           "com a mesma consulta de referência")
     seta(ax, 50, 54, 50, 46.5)
     ax.text(51.5, 50.2, "bancos com pelo menos 90 perguntas e 25 famílias", ha="left", va="center", fontsize=6.9,

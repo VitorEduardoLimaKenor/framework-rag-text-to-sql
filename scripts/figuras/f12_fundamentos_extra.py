@@ -140,7 +140,7 @@ def esquema_x_demonstracoes(saida: Path) -> None:
 
 
 REGISTRO_TESTE = RAIZ / "resultados/confirmatorio/artifacts/runs-v2/confirmatorio-test-a99f7394fedc945b-fb350ed2.jsonl"
-# dois casos reais do teste em português: uma predição equivalente escrita de outro modo (EM recusa, EX aceita) e um
+# dois casos reais do teste em Português: uma predição equivalente escrita de outro modo (EM recusa, EX aceita) e um
 # falso positivo da EX (colunas erradas, mas as duas consultas devolvem resultado vazio neste banco)
 CASO_EQUIV = ("spider_train_spider_4214", "C2")
 CASO_FALSO = ("spider_train_spider_3430", "C0")
@@ -204,9 +204,9 @@ TRABALHOS = [  # (ano, eixo, nome, descrição curta) — eixos como no Capítul
     (2024, 1, "Dubo-SQL", "pergunta, com\ndiversidade"),
     (2025, 1, "OpenSearch-SQL", "pergunta\nmascarada"),
     (2024, 2, "Ziletti et al.", "saúde: entidades\nmascaradas"),
-    (2025, 2, "Carvalho et al.;\nPedroso et al.", "português × inglês,\nsem exemplos"),
+    (2025, 2, "Carvalho et al.;\nPedroso et al.", "Português × Inglês,\nsem exemplos"),
     (2026, 2, "Bouattour et al.", "banco industrial;\ncusto dos exemplos"),
-    (2026, 2, "Nobre et al.", "BIRD em português;\nefeito do raciocínio"),
+    (2026, 2, "Nobre et al.", "BIRD em Português;\nefeito do raciocínio"),
 ]
 EIXOS = ("Por que os\nexemplos\najudam", "Critérios de\nseleção", "Condições\nrealistas e\noutros idiomas")
 
@@ -252,7 +252,7 @@ def linha_do_tempo(saida: Path) -> None:
     # este trabalho
     yc = (faixas[1][0] + faixas[1][1]) / 2
     cartao(x_ano[2026], yc + 6.0, "Este trabalho", "pergunta, pergunta\nmascarada e\nreordenação estrutural,\n"
-           "em português e inglês", cor=REALCE, borda=estilo.LARANJA, lw=1.1)
+           "em Português e Inglês", cor=REALCE, borda=estilo.LARANJA, lw=1.1)
     estilo.salvar(fig, saida, "linha_do_tempo")
 
 

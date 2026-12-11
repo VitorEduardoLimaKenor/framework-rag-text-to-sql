@@ -166,7 +166,7 @@ def val_condicoes(a: dict) -> str:
         "lcccc", cabecalho, linhas,
         f"Acurácia de execução por estratégia e idioma na validação ($n = {n}$).",
         "tab:validacao_ptbr",
-        "Configuração candidata. Acerto estrutural e \\textit{tokens} de entrada: perguntas em português; "
+        "Configuração candidata. Acerto estrutural e \\textit{tokens} de entrada: perguntas em Português; "
         "\\textit{tokens}: média por pergunta; na reordenação estrutural, somadas as duas chamadas ao modelo.",
         fonte="\\footnotesize",
     )
@@ -257,7 +257,7 @@ def teste_dificuldade(a: dict) -> str:
                  + f" & \\footnotesize ($n = {n_total}$) &")
     return tabela(
         "lcccccc", cabecalho, linhas,
-        "Acurácia de execução em português brasileiro por nível de dificuldade.",
+        "Acurácia de execução em Português Brasileiro por nível de dificuldade.",
         "tab:resultados_ptbr",
         "Acurácia em \\%, pela classificação oficial de dificuldade do \\textit{Spider}, atribuída à consulta de "
         "referência. Não exec.: número de predições que não executam ou excedem o limite de tempo.",
@@ -278,7 +278,7 @@ def teste_mcnemar(a: dict) -> str:
                  + b(NOME["C3"]) + " & " + b("Correta") + " & " + b("Incorreta") + " & " + b("Total"))
     return tabela(
         "lccc", cabecalho, linhas,
-        f"Comparação principal: pergunta mascarada $\\times$ pela pergunta, em português ($n = {m['n']}$).",
+        f"Comparação principal: pergunta mascarada $\\times$ pela pergunta, em Português ($n = {m['n']}$).",
         "tab:mcnemar",
         f"Desfecho de cada pergunta nas duas estratégias. Em destaque, os {m['only_a'] + m['only_b']} pares "
         f"discordantes, os únicos considerados pelo teste exato de McNemar (valor-p de {pval(m['p_value'])}).",
@@ -321,7 +321,7 @@ def teste_idiomas(a: dict) -> str:
             continue
         linhas.append(f"{NOME[c]} & {pct(pt['ex'])} & {pct(en['ex'])} & {sinal(d['diferenca_pp'])} & {ic(d['ic95'])} \\\\")
     if not linhas:
-        return ""  # análise parcial, sem o inglês
+        return ""  # análise parcial, sem o Inglês
     cabecalho = (" & " + grupo("Acurácia de execução (\\%)", 2) + " & " + grupo("Diferença EN $-$ PT", 2)
                  + " \\\\\n\\cmidrule(lr){2-3}\\cmidrule(lr){4-5}\n"
                  + b("Estratégia") + " & " + b("Português") + " & " + b("Inglês") + " & " + b("pp") + " & "
@@ -355,7 +355,7 @@ def teste_custo(a: dict) -> str:
             f"{latencia}{ganho} \\\\"
         )
     prot = (a.get("custo") or {}).get("latencia_protocolo") or {}
-    nota = ("EX: acurácia de execução. Rodada principal: médias por pergunta no conjunto de teste em português. "
+    nota = ("EX: acurácia de execução. Rodada principal: médias por pergunta no conjunto de teste em Português. "
             "Entrada e saída: \\textit{tokens} de entrada e de saída; na reordenação estrutural, somam as duas "
             "chamadas ao modelo. Tempo: tempo de geração do "
             "lote de quatro perguntas dividido por quatro; na reordenação estrutural, não inclui a consulta "
@@ -374,7 +374,7 @@ def teste_custo(a: dict) -> str:
     return tabela(
         "lcccccc" + ("cc" if tem_lat else ""), sup + inf,
         linhas,
-        "Acurácia, custo e ganho marginal por estratégia, em português brasileiro.",
+        "Acurácia, custo e ganho marginal por estratégia, em Português Brasileiro.",
         "tab:custo",
         nota,
         posicao="!htbp",
@@ -410,7 +410,7 @@ def teste_erros(a: dict) -> str:
         ">{\\raggedright\\arraybackslash}X" + "c" * len(conds),
         b("Categoria (primeira regra que se aplica)") + " & " + " & ".join(duas_linhas(NOME_CURTO[c]) for c in conds),
         linhas,
-        "Predições incorretas em português brasileiro, por categoria de erro.",
+        "Predições incorretas em Português Brasileiro, por categoria de erro.",
         "tab:erros",
         f"Contagens por estratégia, sobre {a['n_exemplos']} perguntas; categorias de uma rubrica automática, "
         "aplicadas na ordem em que aparecem.",
@@ -438,7 +438,7 @@ def teste_h3(a: dict) -> str:
                  + b("$n$") + " & " + b("Bruta") + " & " + b("Ajustada"))
     return tabela(
         "lcccccc", cabecalho, linhas,
-        "Acurácia de execução com e sem acerto estrutural, em português brasileiro.",
+        "Acurácia de execução com e sem acerto estrutural, em Português Brasileiro.",
         "tab:h3",
         "Acerto estrutural: presença, no \\textit{prompt}, de ao menos um exemplo com assinatura compatível "
         "com a da consulta de referência. $n$: número de perguntas do grupo. Diferença: acurácia com acerto "
@@ -462,18 +462,18 @@ def teste_literal(a: dict) -> str:
         return f"{sinal(d['diferenca_pp'])} {ic(d['ic95'])}" if d else "---"
 
     medidas = [
-        ("EX sem exemplos, português (\\%)", lambda e: pct(e["ex"].get("C0|pt"))),
-        ("EX sem exemplos, inglês (\\%)", lambda e: pct(e["ex"].get("C0|en"))),
+        ("EX sem exemplos, Português (\\%)", lambda e: pct(e["ex"].get("C0|pt"))),
+        ("EX sem exemplos, Inglês (\\%)", lambda e: pct(e["ex"].get("C0|en"))),
         ("Diferença EN $-$ PT, sem exemplos (pp)", lambda e: cel((e.get("en_menos_pt") or {}).get("C0"))),
         ("Diferença EN $-$ PT, reordenação estrutural (pp)", lambda e: cel((e.get("en_menos_pt") or {}).get("C4"))),
-        ("Efeito do mascaramento em português (pp)", lambda e: cel(e.get("c3_menos_c2_pt"))),
+        ("Efeito do mascaramento em Português (pp)", lambda e: cel(e.get("c3_menos_c2_pt"))),
     ]
     linhas = [f"{nome} & " + " & ".join(f(e) for _, e in estratos) + " \\\\" for nome, f in medidas]
     rot = {"LT": "Com valor traduzido", "SL": "Sem valor traduzido"}
     cabecalho = (b("Medida") + " & " + " & ".join(b(rot[k]) for k, _ in estratos) + " \\\\\n"
                  + " & " + " & ".join(f"\\footnotesize ($n = {e['n']}$)" for _, e in estratos))
     nota = ("EX: acurácia de execução; pp: pontos percentuais; entre colchetes, o intervalo de confiança de 95\\%, "
-            "por reamostragem pareada estratificada por banco. Valor traduzido: a pergunta em português cita um valor "
+            "por reamostragem pareada estratificada por banco. Valor traduzido: a pergunta em Português cita um valor "
             "traduzido, que não coincide com o valor guardado no banco. Efeito do mascaramento: recuperação pela "
             "pergunta mascarada $-$ recuperação pela pergunta.")
     c32 = dict(estratos).get("LT", {}).get("c3_menos_c2_pt")
@@ -516,7 +516,7 @@ def main(val: Path, teste: Path | None, saida: Path) -> None:
     arquivos["val_condicoes"] = val_condicoes(av)
     arquivos["val_contrastes"] = contrastes(
         av, "tab:validacao_contrastes",
-        f"Diferenças pareadas de acurácia em português brasileiro na validação ($n = {av['n_exemplos']}$).",
+        f"Diferenças pareadas de acurácia em Português Brasileiro na validação ($n = {av['n_exemplos']}$).",
         com_holm=False)
     if teste is not None:
         at = json.loads(teste.read_text(encoding="utf-8"))
@@ -524,7 +524,7 @@ def main(val: Path, teste: Path | None, saida: Path) -> None:
         arquivos["teste_mcnemar"] = teste_mcnemar(at)
         arquivos["teste_contrastes"] = contrastes(
             at, "tab:contrastes",
-            f"Diferenças pareadas de acurácia em português brasileiro no conjunto de teste ($n = {at['n_exemplos']}$).",
+            f"Diferenças pareadas de acurácia em Português Brasileiro no conjunto de teste ($n = {at['n_exemplos']}$).",
             com_holm=True)
         arquivos["teste_recuperador"] = teste_recuperador(at)
         arquivos["teste_idiomas"] = teste_idiomas(at)

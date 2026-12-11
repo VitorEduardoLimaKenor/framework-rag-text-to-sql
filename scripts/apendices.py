@@ -5,10 +5,10 @@ Uso: python scripts/apendices.py <dir_Post-Textual>
 
 Gera:
   apendice-a-prompt.tex   o prompt completo de uma pergunta de teste na recuperação pela pergunta mascarada (C3),
-                          em português e em inglês, remontado por `build_prompt` e conferido pelo SHA-256 gravado
+                          em Português e em Inglês, remontado por `build_prompt` e conferido pelo SHA-256 gravado
                           no registro do teste
   apendice-b-bancos.tex   os 17 bancos do recorte: famílias, perguntas por partição, acurácia sem exemplos (C0) e
-                          com a recuperação pela pergunta mascarada (C3) em português e o ganho de C3 sobre C0 nos
+                          com a recuperação pela pergunta mascarada (C3) em Português e o ganho de C3 sobre C0 nos
                           dois idiomas
 
 Nos textos gerados, as estratégias aparecem pelo nome; os códigos C0–C4 são só as chaves dos registros.
@@ -34,7 +34,7 @@ MANIFESTO = ART / "manifest.json"
 ANALISE = RAIZ / "resultados/confirmatorio/analise-test-a99f7394fedc945b.json"
 TABELAS = RAIZ / "data/spider/tables.json"
 EXEMPLO = "spider_train_spider_3289"  # banco college_1: o mesmo item da Figura do prompt e do quadro do valor traduzido
-OMITIDO = "[esquema do banco: idêntico ao da versão em português, omitido aqui]"
+OMITIDO = "[esquema do banco: idêntico ao da versão em Português, omitido aqui]"
 
 
 def esc(t: str) -> str:
@@ -91,12 +91,12 @@ def apendice_a() -> str:
         "\\chapter{\\textit{PROMPT} COMPLETO DE UMA PERGUNTA DO CONJUNTO DE TESTE}\\label{apx:prompt}\n\n"
         "Este apêndice reproduz, sem abreviação, o \\textit{prompt} recebido pelo modelo de linguagem na estratégia "
         "de recuperação pela pergunta mascarada para a pergunta de teste do banco \\texttt{college\\_1} apresentada "
-        "na Figura \\ref{fig:estrutura_prompt}, nas versões em português brasileiro e em inglês. Os dois textos foram "
+        "na Figura \\ref{fig:estrutura_prompt}, nas versões em Português Brasileiro e em Inglês. Os dois textos foram "
         "remontados pelo código do experimento, a partir do manifesto de dados e dos exemplos gravados no "
         "registro do teste, e conferidos pelo resumo criptográfico (SHA-256) que o registro guarda de cada "
         "\\textit{prompt}. As linhas longas foram quebradas para caber na página. O texto é enviado ao modelo como "
         "uma única mensagem do usuário, no formato de conversa do próprio modelo. "
-        "Na versão em inglês, o esquema, idêntico ao da versão em português, foi omitido.\n\n"
+        "Na versão em Inglês, o esquema, idêntico ao da versão em Português, foi omitido.\n\n"
         "\\section{VERSÃO EM PORTUGUÊS BRASILEIRO}\n\n"
         f"\\begin{{Verbatim}}{opc}\n{pt}\n\\end{{Verbatim}}\n\n"
         "\\section{VERSÃO EM INGLÊS}\n\n"
@@ -140,7 +140,7 @@ def apendice_b() -> str:
         "\\chapter{BANCOS DO RECORTE E RESULTADOS POR BANCO}\\label{apx:bancos}\n\n"
         "A Tabela \\ref{tab:bancos} lista os 17 bancos do recorte usado no experimento, com o número de famílias "
         "canônicas e de perguntas em cada partição, a acurácia de execução da estratégia sem exemplos e da recuperação "
-        "pela pergunta mascarada no conjunto de teste em português brasileiro e o ganho da segunda sobre a primeira nos "
+        "pela pergunta mascarada no conjunto de teste em Português Brasileiro e o ganho da segunda sobre a primeira nos "
         "dois idiomas. Os valores por banco apoiam-se em poucas perguntas, de 22 a 42, e servem para mostrar a variação "
         "entre os bancos, e não para comparar bancos entre si.\n\n"
         "\\begin{table}[!htbp]\n\\centering\n"

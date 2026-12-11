@@ -121,7 +121,7 @@ def fluxo_c4(saida: Path) -> None:
 
 
 def _prompt_do_registro():
-    """Remonta o prompt de C3 em português do item EXEMPLO e confere o SHA-256 com o registro do teste."""
+    """Remonta o prompt de C3 em Português do item EXEMPLO e confere o SHA-256 com o registro do teste."""
     from tcc_rag.data.spider import build_ddl
     from tcc_rag.generation.prompt import build_prompt
     from tcc_rag.schemas import Demo
@@ -229,7 +229,7 @@ def protocolo_experimental(saida: Path) -> None:
     fig, ax = eixos(estilo.LARGURA, 3.0, ylim=(0, 56))
     y0 = 27
     eventos = [  # (x, acima?, tipo, título, descrição)
-        (6, True, "exec", "Varredura de validação", "150 perguntas; arquivo\nprovisório (perguntas em\ninglês); avaliador anterior"),
+        (6, True, "exec", "Varredura de validação", "150 perguntas; arquivo\nprovisório (perguntas em\nInglês); avaliador anterior"),
         (19, False, "decisao", "Redesignação (22/09/2026)", "pergunta mascarada × pela\npergunta vira a comparação\nprincipal; reordenação\nestrutural, análise de\ncomponente"),
         (32, True, "decisao", "Registro de 28/10/2026", "pergunta mascarada mantida\nqualquer que seja a nova\nvalidação; análise por\nvalor traduzido"),
         (45, False, "decisao", "Registro de 11/11/2026", "efeito do mascaramento e\nH1 formam a família\ncorrigida por Holm"),
