@@ -524,7 +524,7 @@ def main(val: Path, teste: Path | None, saida: Path) -> None:
         arquivos["teste_mcnemar"] = teste_mcnemar(at)
         arquivos["teste_contrastes"] = contrastes(
             at, "tab:contrastes",
-            f"Diferenças pareadas de acurácia em Português Brasileiro no conjunto de teste ($n = {at['n_exemplos']}$).",
+            f"Diferenças pareadas de acurácia em Português Brasileiro no teste ($n = {at['n_exemplos']}$).",
             com_holm=True)
         arquivos["teste_recuperador"] = teste_recuperador(at)
         arquivos["teste_idiomas"] = teste_idiomas(at)
